@@ -50,7 +50,7 @@
         };
         ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, late, { capture: true, passive: true }));
       }
-      log('info', '后台保活已开启：解除了定时器节流，但 requestAnimationFrame 在后台仍会被浏览器完全停止');
+      log('info', '后台保活已开启：切到后台时游戏逻辑照常跑，只是画面和动画会停（浏览器的限制，属正常）');
     } else if (!on && S.keepAliveOn) {
       if (S.keepAudio) { try { S.keepAudio.osc.stop(); S.keepAudio.ac.close(); } catch { /* 忽略 */ } S.keepAudio = null; }
       if (S.realDescs?.descH) {
