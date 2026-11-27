@@ -104,6 +104,28 @@
       const swap = btns.find((b) => /^\s*(替换|Remplacer|Replace|Reemplazar|Ersetzen)/i.test(b.textContent));
       if (swap) return { kind: 'berry', act: 'click', btn: swap };
     }
+    // 分支进化「XX 想要进化！要进化成什么呢？」：每个选项按钮里有目标的图（assets/pokemon/<id>.png）。
+    // 选图鉴里还没有的那支；都有了就「以后再说」，不白白进化掉
+    const branch = btns.map((b) => {
+      const img = b.querySelector('img');
+      const m = img && /\/pokemon\/(?:shiny\/)?(\d+)\.png/.exec(img.getAttribute('src') || '');
+      return m ? { b, id: +m[1] } : null;
+    }).filter(Boolean);
+    if (branch.length >= 2 && S.cfg.autoEvo && !userBusy(10000) && /想要进化|进化成|veut évoluer|wants to evolve|evolve into/i.test(text)) {
+      const owned = chyOwnedSet(S.save || readSave() || {});
+      const pick = branch.find((x) => !owned.has(x.id));
+      const name = (x) => (x.b.textContent || '').trim() || TA_NAME[x.id - 1] || `#${x.id}`;
+      if (pick) return { kind: 'evo', act: 'click', btn: pick.b, log: ['evo', `分支进化：选了图鉴里还没有的 ${name(pick)}`] };
+      const later = btns.find((b) => !branch.some((x) => x.b === b));
+      if (later) {
+        const msg = `分支进化：${branch.map(name).join('、')} 都已经有了，先点「以后再说」`;
+        const seen = S.branchLater || (S.branchLater = new Set());
+        const first = !seen.has(msg);
+        if (!test) seen.add(msg);
+        return { kind: 'evo', act: 'click', btn: later, log: first ? ['evo', msg] : null };
+      }
+    }
+
     // 「要让 N 只宝可梦进化吗？」：确认框会排在别的弹窗后面，等轮到时常已过了几秒。
     // 开着自动进化、玩家最近 10 秒没操作（不是他自己点的）就替他确认
     const evo = btns.find((b) => /^\s*(进化|Évoluer|Evolve|Faire évoluer)/i.test(b.textContent));

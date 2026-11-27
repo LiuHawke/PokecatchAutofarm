@@ -23,6 +23,8 @@
       ['游戏设置窗不乱点', 'modal dexcard-modal gd-modal opt-modal', '<p>设置</p>' + b('OK', 'btn primary'), 'warn'],
       ['放生确认交给玩家', 'modal', '<p>确定要放生这只宝可梦吗？</p>' + b('取消') + b('确定'), 'warn'],
       ['自己发起的进化确认', 'modal', '<p>要让2只宝可梦进化吗？</p>' + b('取消', 'btn ghost') + b('进化', 'btn primary'), 'click', '进化', { evo: 1 }],
+      ['分支进化选图鉴里没有的那支', 'modal', '<p>XX想要进化！要进化成什么呢？</p>' + b('以后再说', 'btn ghost')
+        + '<button class="btn gold"><img src="assets/pokemon/9998.png">甲</button><button class="btn gold"><img src="assets/pokemon/shiny/9999.png">乙</button>', 'click', '甲'],
       ['排队晚到的进化确认（开着自动进化）', 'modal', '<p>要让1只宝可梦进化吗？</p>' + b('取消', 'btn ghost') + b('进化', 'btn primary'), 'click', '进化'],
       ['花钱的确认不自动点', 'modal', '<p>花费 5,000 ₽ 购买？</p>' + b('取消') + b('确定'), 'warn'],
       ['自己发起的购买确认', 'modal', '<p>花费 5,000 ₽ 购买？</p>' + b('取消') + b('确定'), 'click', '确定', { shop: 1 }],
