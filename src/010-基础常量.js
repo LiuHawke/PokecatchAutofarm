@@ -84,7 +84,8 @@
     switchAtHp: 30,          // 上场宝可梦血量低于该百分比时换人
     autoBerry: true,         // 自动吃树果
     berryLeadMin: 25,        // 剩余不足多少分钟时补一颗
-    berryFamilies: { shiny: true, dex: true, rare: true, capture: true, xp: true, money: true },
+    berryFamilies: { shiny: true, dex: true, rare: true, capture: true, xp: true, money: true, roam: true },
+    berrySmart: true,        // 按局势判断：全队到上限不吃经验果；没开捕获的不吃捕获果；本区野怪有队员同家族时推关也吃捕获果
     berryReserve: 1,         // 每种至少留几颗不吃
     hud: true,
     hudCollapsed: false,
@@ -133,17 +134,17 @@
     push: {
       label: '推关', desc: '自动去最新章、清掉会把人拉回旧章的循环；全队到上限还连输时，只补 1～2 个克制位（练好的核心不动），过关后换回；按需买糖',
       cfg: { ...MODE_BASE, progress: true, counterSwap: true, battleCounter: true, autoShop: true, autoDeposit: true,
-        berryFamilies: { shiny: false, dex: false, rare: false, capture: false, xp: true, money: true } },
+        berryFamilies: { shiny: false, dex: false, rare: false, capture: false, xp: true, money: true, roam: false } },
     },
     grind: {
       label: '练级刷钱', desc: '留在您选的章（日程页「章节收益」告诉您哪章钱多），赚的钱按需买糖升级；不换章、不换队',
       cfg: { ...MODE_BASE, progress: false, counterSwap: false, battleCounter: true, autoShop: true, autoDeposit: true,
-        berryFamilies: { shiny: false, dex: false, rare: false, capture: false, xp: true, money: true } },
+        berryFamilies: { shiny: false, dex: false, rare: false, capture: false, xp: true, money: true, roam: false } },
     },
     dex: {
       label: '抓宠图鉴', desc: '留在您选的章（日程页列出各章还没抓到的宝可梦），优先吃闪光、图鉴、稀有、捕获树果；不换章、不换队、不买糖',
       cfg: { ...MODE_BASE, progress: false, counterSwap: false, battleCounter: false, autoShop: false, autoDeposit: true, nightGuard: true, phaseNotify: true,
-        berryFamilies: { shiny: true, dex: true, rare: true, capture: true, xp: false, money: false } },
+        berryFamilies: { shiny: true, dex: true, rare: true, capture: true, xp: false, money: false, roam: true } },
     },
   };
   /** 1.1 及以前的档位名 → 模式 */

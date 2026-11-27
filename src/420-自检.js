@@ -102,6 +102,15 @@
       const changed = detectPreset({ ...c, autoFeed: !c.autoFeed });
       ok('逻辑', `档位「${PRESETS[name].label}」识别`, got === name && changed === 'custom', `${got} / 改一项后 ${changed}`);
     }
+    {
+      const cfgB = S.cfg;
+      S.cfg = { ...S.cfg, berrySmart: true };
+      const sv = { adv: { capture: { on: false } } };
+      const capT = [{ lv: 22, cap: 22 }], lowT = [{ lv: 10, cap: 22 }];
+      const r = [berrySkipWhy('xp', sv, { team: capT }), berrySkipWhy('xp', sv, { team: lowT }), berrySkipWhy('capture', sv, { team: lowT }), berrySkipWhy('money', sv, { team: capT })];
+      S.cfg = cfgB;
+      ok('逻辑', '树果按局势：全队到上限不吃经验果、没开自动捕获不吃捕获果、金钱果照吃', !!r[0] && !r[1] && !!r[2] && !r[3], r.map((x) => x || '吃').join(' / '));
+    }
     ok('逻辑', '1.1 档位迁移（稳妥→练级刷钱，均衡/全托管→推关）',
         PRESET_LEGACY.safe === 'grind' && PRESET_LEGACY.balanced === 'push' && PRESET_LEGACY.full === 'push' && Object.values(PRESET_LEGACY).every((k) => PRESETS[k]));
     ok('逻辑', '只有推关模式换章、补位（练级刷钱 / 抓宠图鉴不动章节和队伍）',

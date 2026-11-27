@@ -34,6 +34,42 @@
     }
   }
 
+  /**
+   * 推关 / 练级时捕获果值不值得吃：本区野怪里有队员（没到上限）的同家族，抓到重复的会化成那个家族的经验。
+   * 游戏自动捕获只抓「新的」时，家族满了的重复不会去抓，用游戏的 fitsFamily 判断。结果缓存 5 分钟。
+   */
+  function berryCaptureHelps(save, f) {
+    if (S.berryCapHelp && now() - S.berryCapHelp.at < 5 * 60000 && S.berryCapHelp.ch === (save.adv && save.adv.chapter)) return S.berryCapHelp;
+    const out = { at: now(), ch: save.adv && save.adv.chapter, ok: false, names: [] };
+    S.berryCapHelp = out;
+    if (!nsOk() || !f) return out;
+    const G = NS().Game;
+    const wild = covWildIds(save);
+    if (!wild || typeof G.candyFamily !== 'function') return out;
+    const fams = new Set(f.team.filter((t) => t.lv < t.cap).map((t) => G.candyFamily(t.m.id)));
+    const target = (save.adv.capture && save.adv.capture.target) || 'new';
+    for (const [id, lv] of wild) {
+      if (!fams.has(G.candyFamily(id))) continue;
+      if (target !== 'all') {
+        let fits = true;
+        try { fits = !G.ownsHere(id) || G.fitsFamily({ id, level: lv, shiny: false, reg: f.region }, f.region); } catch { /* 判断不了就当能抓 */ }
+        if (!fits) continue;
+      }
+      out.names.push(TA_NAME[id - 1] || `#${id}`);
+    }
+    out.ok = out.names.length > 0;
+    return out;
+  }
+
+  /** 这一族现在该不该吃：null = 照设置；字符串 = 不吃的原因（只在 berrySmart 打开时判断） */
+  function berrySkipWhy(family, save, f) {
+    if (!S.cfg.berrySmart) return null;
+    const capOn = !(save.adv && save.adv.capture && save.adv.capture.on === false);
+    if (family === 'capture' && !capOn) return '游戏里的自动捕获关着，捕获果没用';
+    if (family === 'xp' && f && f.team.length && f.team.every((t) => t.lv >= t.cap)) return '全队都到等级上限，经验果没用';
+    return null;
+  }
+
   function autoBerry() {
     if (!S.cfg.autoBerry) return;
     if (userBusy(2000)) return;
@@ -50,11 +86,23 @@
 
     // 优先级：闪光 > 图鉴 > 稀有 > 捕获(高rank优先) > 经验 > 金钱
     const order = Object.keys(BERRY_BUFFS).sort((a, b) => BERRY_BUFFS[b].rank - BERRY_BUFFS[a].rank);
+    let f;
+    const factsOnce = () => (f === undefined ? (f = facts(save) || null) : f);
     for (const key of order) {
       const meta = BERRY_BUFFS[key];
-      if (!S.cfg.berryFamilies?.[meta.family]) continue;
       const have = items[key] || 0;
       if (have <= reserve) continue;
+      let why = '';
+      if (!S.cfg.berryFamilies?.[meta.family]) {
+        // 推关 / 练级没勾捕获：本区能抓到队员同家族时也吃，重复的会化成队员经验
+        if (!(meta.family === 'capture' && S.cfg.berrySmart && S.cfg.preset !== 'dex')) continue;
+        const h = berryCaptureHelps(save, factsOnce());
+        if (!h.ok) continue;
+        why = `（本区能抓到队员同家族的 ${h.names.slice(0, 3).join('、')}，抓到重复的会化成队员经验）`;
+      }
+      const skip = berrySkipWhy(meta.family, save, factsOnce());
+      if (skip) { logOnce(`berry-skip-${meta.family}`, 'item', `先不吃${meta.label}果：${skip}`); continue; }
+      logOnceReset(`berry-skip-${meta.family}`);
       if (now() - (S.berryAt[key] || 0) < 60000) continue;      // 每种一分钟一次
 
       const cur = buffs[meta.family];
@@ -69,7 +117,7 @@
 
       if (useBerry(key)) {
         S.berryAt[key] = now();
-        log('item', `使用 ${key} → ${meta.label} ×${meta.mult}（剩 ${cur ? cur.leftMin : 0} 分钟）`);
+        log('item', `使用 ${key} → ${meta.label} ×${meta.mult}（剩 ${cur ? cur.leftMin : 0} 分钟）${why}`);
         S.berryPending = { key, have, until: now() + 20000 };
         return;
       }

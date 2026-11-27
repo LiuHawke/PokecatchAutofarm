@@ -162,7 +162,13 @@
       if (Object.keys(saved).length) { saved.migratedFrom = 3; lsSet(CFG_KEY, JSON.stringify(saved)); }
     }
     if (PRESET_LEGACY[saved.preset]) S_BOOT.legacyPreset = saved.preset;
-    const c = { ...DEFAULTS, ...saved, berryFamilies: { ...DEFAULTS.berryFamilies, ...(saved.berryFamilies || {}) } };
+    const fam = { ...DEFAULTS.berryFamilies, ...(saved.berryFamilies || {}) };
+    // 1.2.2 以前没有「游走传说」果：按所在模式补上，免得模式被认成「自定义」
+    if (saved.berryFamilies && !('roam' in saved.berryFamilies)) {
+      const p = PRESETS[saved.preset] || PRESETS[PRESET_LEGACY[saved.preset]];
+      fam.roam = p ? !!p.cfg.berryFamilies.roam : true;
+    }
+    const c = { ...DEFAULTS, ...saved, berryFamilies: fam };
     for (const k of Object.keys(c)) if (!(k in DEFAULTS) && k !== 'migratedFrom') delete c[k];
     return c;
   }

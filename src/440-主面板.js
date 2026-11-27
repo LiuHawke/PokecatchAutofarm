@@ -460,7 +460,9 @@
         ${chk('autoBerry', '自动吃树果维持增益')}
         ${num('berryLeadMin', '剩余不足多少分钟补一颗', 5, 180, 5)}
         ${num('berryReserve', '每种保留几颗不吃', 0, 99)}
-        <div id="pcauto-berry-fam" style="display:flex;flex-wrap:wrap;gap:10px;padding:4px 0"></div>`)}
+        <div id="pcauto-berry-fam" style="display:flex;flex-wrap:wrap;gap:10px;padding:4px 0"></div>
+        ${chk('berrySmart', '按局势判断：全队到上限不吃经验果、游戏没开自动捕获不吃捕获果；推关 / 练级时本区野怪有队员的同家族也吃捕获果（抓到重复的会化成队员经验）')}
+        <div class="p-sub">每种树果各占一个增益位，不同种可以同时生效；同一种最多叠 8 小时</div>`)}
       ${grp('弹窗、进化与存档', `
         ${chk('autoDex', '自动关闭捕获图鉴卡')}
         ${chk('autoModal', '自动确认提示类弹窗')}
@@ -508,7 +510,7 @@
       <div class="p-sub" style="margin-top:8px">请让游戏标签页保持在前台：后台标签会被浏览器挂起，游戏停摆，离线也永远不会打道馆。</div>`;
 
     const famBox = $('#pcauto-berry-fam', body);
-    const fams = [['shiny', '闪光 🌟'], ['dex', '图鉴 📖'], ['rare', '稀有 ✨'], ['capture', '捕获 🎯'], ['xp', '经验 ⭐'], ['money', '金钱 💰']];
+    const fams = [['shiny', '闪光 🌟'], ['dex', '图鉴 📖'], ['rare', '稀有 ✨'], ['capture', '捕获 🎯'], ['xp', '经验 ⭐'], ['money', '金钱 💰'], ['roam', '游走传说 🧭']];
     famBox.innerHTML = fams.map(([k, label]) =>
         `<label class="p-chk" style="padding:0"><input type="checkbox" data-fam="${k}" ${S.cfg.berryFamilies?.[k] ? 'checked' : ''}>${label}</label>`).join('');
     $$('input[data-fam]', famBox).forEach((el) => {
