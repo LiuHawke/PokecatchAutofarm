@@ -122,7 +122,18 @@
    *  3. 普通道馆的上限等于馆主王牌等级，全队到上限还输就不会再变强 → 换克制队，仍不行就请玩家处理
    *  4. 跨地区会清空队伍、钱包重算 → 只提醒
    */
-  function planProgress(f, st, cfg) {
+  /** 配队模拟说：现队练到上限也过不了（不用等连输就能知道） */
+  function planDoomed(tp, f) {
+    if (!tp || tp.error || tp.kind === 'wild' || tp.ch !== f.ch) return false;
+    const use = tp.keep ? tp.cur : tp.best;
+    if (!use || use.clear >= 0.3) return false;
+    // 原版重放的「再升几级」只在完整档里算；后台档用模型的「升到上限」
+    const wi = (tp.native && tp.native.whatIf) || [];
+    if (wi.length) return !wi.some((w) => w.clear >= 0.6);
+    return !!tp.atCap && tp.atCap.clear < 0.6;
+  }
+
+  function planProgress(f, st, cfg, tp = (S.teamPlans || {}).auto) {
     if (!f) return { key: 'none', why: '还没读到存档' };
     if (!cfg.progress) return { key: 'off', why: '主线推进未开启' };
     if (f.special) return { key: 'wait', why: `正在进行${f.special}，等结束后再安排主线` };
@@ -142,11 +153,19 @@
     }
     const league = f.inLeague || (f.gym && chOf(f.gymCh) && chOf(f.gymCh).lg);
     const foe = league ? `${f.regionZh}联盟（卡在${f.gym ? f.gym.l : '联盟'}）` : f.gym ? f.gym.l : '';
-    const tp = (S.teamPlans || {}).auto;
     const hint = tp && !tp.error && tp.verdict ? `；配队模拟：${tp.verdict}` : '';
     if (!league && (f.ch !== f.unlocked || f.gymCh !== f.ch || !f.gym)) return { key: 'farm', why: '正在最新章节推进' };
     if (!f.gym) return { key: 'farm', why: '正在联盟中推进' };
     if (!f.atCap) {
+      // 模拟已经判定练到上限也过不去：现在就补位，省得白刷到上限再换。之后又抓到新宝可梦才再试，最多 3 次
+      const sk = league ? `L${f.unlocked}` : String(f.ch);
+      const tried = st.counter[sk];
+      const fresh = !tried || (tried.early && (tried.n || 1) < 3 && tried.monsN !== (f.monsN | 0));
+      if (cfg.counterSwap && fresh && planDoomed(tp, f)) {
+        return { key: 'counter', early: true, sk, sig: null, monsN: f.monsN | 0, deaths: league ? f.leagueDeaths : f.deathsHere,
+          n: ((tried && tried.n) || 0) + 1,
+          why: `模拟判定现队练到上限 Lv.${f.cap} 也过不了${foe}，不等连输，先按模拟补 1～2 个位置（核心队员不动）${hint}` };
+      }
       const lack = f.team.filter((t) => t.lv < t.cap).length;
       const where = league ? '联盟里边打边刷（输了回第 1 间是正常的）' : '本章刷级';
       return { key: 'farm', why: `${lack} 只队员还没到上限 Lv.${f.cap}，继续在${where}${f.xpDemand ? `（共差约 ${fmt(f.xpDemand)} 经验）` : ''}${hint}` };
@@ -161,8 +180,9 @@
     const tried = st.counter[sk];
     // 补过一次还卡：之后有升级或抓到新宝可梦、又输够次数，才再试，最多 3 次
     const sig = `${f.monsN | 0}|${f.team.reduce((a, t) => a + (t.lv | 0), 0)}`;
-    const retry = tried && tried.sig != null && (tried.n || 1) < 3 && tried.sig !== sig
-        && deaths - (tried.deaths == null ? deaths : tried.deaths) >= (cfg.stuckDeaths || 4);
+    // 没到上限时提前补过的，到上限后按到上限的规则再试一次
+    const retry = tried && (tried.early || (tried.sig != null && (tried.n || 1) < 3 && tried.sig !== sig
+        && deaths - (tried.deaths == null ? deaths : tried.deaths) >= (cfg.stuckDeaths || 4)));
     if (cfg.counterSwap && (!tried || retry)) {
       return { key: 'counter', sk, sig, deaths, n: ((tried && tried.n) || 0) + 1,
         why: `全队到上限后在${foe}输了 ${lost} 次：按模拟补 1～2 个克制位（核心队员不动）${hint}` };
@@ -216,7 +236,7 @@
       } else if (f.ch === f.gymCh && st.capBase[f.ch] == null) { st.capBase[f.ch] = f.deathsHere; persistProg(); }
     }
     // 卡在道馆 / 联盟时提前在后台算好推进目标的配队，计划说明里会带上模拟结论
-    if (f && f.gym && f.atCap) teamPlanGet('auto', null, false, 'bg');
+    if (f && f.gym && (f.atCap || f.ch === f.gymCh || f.inLeague)) teamPlanGet('auto', null, false, 'bg');
     const plan = planProgress(f, st, S.cfg);
     if (!S.plan || S.plan.key !== plan.key) log('prog', `主线判断：${plan.why}`);
     S.plan = plan;
@@ -235,22 +255,28 @@
       if (r.ok && !r.same) { log('badge', `已进入第 ${plan.to + 1} 章：${plan.why}`); S.tally.advances = (S.tally.advances || 0) + 1; }
       if (r.skip) { st.noRow = { ...(st.noRow || {}), [plan.to]: now() }; persistProg(); log('warn', `${r.msg}，30 分钟内不再尝试打开地图切章`); }
     } else if (plan.key === 'counter') {
-      log('flow', `卡关补位（第 ${plan.n} 次）：重新模拟配队…`);
+      const tag = plan.early ? '提前补位' : '卡关补位';
+      log('flow', `${tag}（第 ${plan.n} 次）：重新模拟配队…`);
       const tp = await teamPlanAsync('auto', true, 'bg');
-      st.counter[plan.sk] = { at: now(), n: plan.n, sig: plan.sig, deaths: plan.deaths,
+      st.counter[plan.sk] = { at: now(), n: plan.n, sig: plan.sig, deaths: plan.deaths, early: !!plan.early, monsN: plan.monsN,
         clear: tp && tp.best ? tp.best.clear : 0, cur: tp && tp.cur ? tp.cur.clear : 0 };
       persistProg();
       const pc = (x) => `${Math.round((x || 0) * 100)}%`;
-      const gain = tp && tp.best && tp.cur ? tp.best.clear - tp.cur.clear : 0;
-      const later = plan.n < 3 ? '之后有升级或抓到新宝可梦、又输够次数时会再试' : '已经试满 3 次';
-      if (!tp || tp.error || tp.keep || gain < FILL_MIN_GAIN) {
-        log('team', `卡关补位（第 ${plan.n} 次）：${tp ? tp.error || `模拟通关率 ${pc(tp.cur && tp.cur.clear)} → ${pc(tp.best && tp.best.clear)}，提升不到 ${pc(FILL_MIN_GAIN)}` : '没有模拟结果'}，不换。${later}`);
+      // 没到上限时按「都练到上限」比较，现在两边可能都是 0%
+      const cmp = plan.early && tp && tp.capCmp ? { cur: tp.capCmp.cur, best: tp.capCmp.best, note: '（都练到上限时）' }
+        : { cur: tp && tp.cur ? tp.cur.clear : 0, best: tp && tp.best ? tp.best.clear : 0, note: '' };
+      const gain = Math.max(cmp.best - cmp.cur, tp && tp.best && tp.cur ? tp.best.clear - tp.cur.clear : 0);
+      const later = plan.n >= 3 ? '已经试满 3 次'
+        : plan.early ? '之后抓到新宝可梦时会再试' : '之后有升级或抓到新宝可梦、又输够次数时会再试';
+      if (!tp || tp.error || gain < FILL_MIN_GAIN || (tp.keep && !plan.early)) {
+        log('team', `${tag}（第 ${plan.n} 次）：${tp ? tp.error || `模拟通关率${cmp.note} ${pc(cmp.cur)} → ${pc(cmp.best)}，提升不到 ${pc(FILL_MIN_GAIN)}` : '没有模拟结果'}，不换。`
+          + `${plan.early ? 'PC 里没有明显更合适的，需要抓新宝可梦、进化或调整招式。' : ''}${later}`);
         return;
       }
       const outs = tp.cur.uids.filter((u) => !tp.best.uids.includes(u));
       const ins = tp.best.uids.filter((u) => !tp.cur.uids.includes(u));
-      log('team', `卡关补位（第 ${plan.n} 次）：打算换下 ${outs.map(monLabel).join('、') || '—'}，换上 ${ins.map(monLabel).join('、') || '—'}；模拟通关率 ${pc(tp.cur.clear)} → ${pc(tp.best.clear)}。核心队员不动，打过这一关后换回`);
-      r = await applyTeam(tp.best.uids, `卡关补位（通关率 ${pc(tp.cur.clear)} → ${pc(tp.best.clear)}）`);
+      log('team', `${tag}（第 ${plan.n} 次）：打算换下 ${outs.map(monLabel).join('、') || '—'}，换上 ${ins.map(monLabel).join('、') || '—'}；模拟通关率${cmp.note} ${pc(cmp.cur)} → ${pc(cmp.best)}。核心队员不动，打过这一关后换回`);
+      r = await applyTeam(tp.best.uids, `${tag}（通关率${cmp.note} ${pc(cmp.cur)} → ${pc(cmp.best)}）`);
       if (r && r.ok && (r.removed || []).length) {
         st.fill = { sk: plan.sk, unlocked: f.unlocked, league: plan.sk[0] === 'L', region: f.region, out: r.removed, in: r.added, at: now() };
         persistProg();

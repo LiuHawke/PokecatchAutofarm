@@ -156,8 +156,14 @@
       ['联盟到上限后累计连败 → 按模拟换队', lg({ atCap: true, leagueDeaths: 20 }), { ...st0, capBase: { L12: 10 } }, 'counter'],
       ['地图上找不到最新章 → 30 分钟内不再切', pf({ ch: 6 }), { ...st0, noRow: { 7: now() } }, 'farm'],
     ];
-    for (const [name, fx, st, want] of cases) {
-      const got = planProgress(fx, st, cfgP).key;
+    const doomTp = { kind: 'gym', ch: 7, keep: true, cur: { clear: 0 }, best: { clear: 0 }, atCap: { clear: 0.1 }, native: { whatIf: [{ add: 10, clear: 0 }] } };
+    cases.push(
+      ['没到上限但模拟说练满也过不去 → 提前补位', pf({}), st0, 'counter', doomTp],
+      ['提前补过、没抓到新宝可梦 → 继续刷', pf({}), { ...st0, counter: { 7: { at: 1, n: 1, early: true, monsN: 0 } } }, 'farm', doomTp],
+      ['提前补过、到上限又连败 → 按到上限的规则再补', pf({ atCap: true, deathsHere: 14 }), { ...st0, capBase: { 7: 10 }, counter: { 7: { at: 1, n: 1, early: true, monsN: 0 } } }, 'counter', doomTp],
+    );
+    for (const [name, fx, st, want, tpx] of cases) {
+      const got = planProgress(fx, st, cfgP, tpx || null).key;
       ok('规则', `主线策略：${name}`, got === want, got === want ? '' : `期望 ${want}，实际 ${got}`);
     }
     const pc = [pickCandy(200000, { 'exp-candy-xl': 1, 'exp-candy-big': 1 }, 'kanto'), pickCandy(100000, { 'exp-candy-xl': 1, 'exp-candy-m': 2 }, 'kanto'),

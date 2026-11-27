@@ -579,6 +579,10 @@
     const cap = Math.max(f.cap || 1, ...useMons.map((m) => m.level || 1));
     const atCap = tgt.kind === 'wild' ? use : teamAtLevel(useMons, tgt, cap, unit, bg ? 40 : 150);
     await idle();
+    // 现队和推荐队都练到上限时的对比：没到上限时两边现在可能都是 0%，提前补位看这个
+    const capCmp = tgt.kind === 'wild' || setKey(curMons) === setKey(bestMons) ? null
+      : { cur: teamAtLevel(curMons, tgt, cap, unit, 40).clear, best: teamAtLevel(bestMons, tgt, cap, unit, 40).clear };
+    await idle();
     const minLv = Math.min(...useMons.map((m) => m.level || 1));
     const needLv = tgt.kind === 'wild' || use.clear >= 0.6 || (bg && engine === 'native') ? null : await teamLevelNeeded(useMons, tgt, minLv, cap, unit);
     await idle();
@@ -649,7 +653,7 @@
       key, label: tgt.label, kind: tgt.kind, at: now(), ch: save.adv.chapter | 0, keep, engine, native, model,
       rooms: tgt.rooms.map((r) => ({ name: r.name, short: r.short, ids: r.ids, champ: r.champ })),
       cur: { uids: curMons.map((m) => String(m.uid)), ...cur }, best: { uids: bestMons.map((m) => String(m.uid)), ...best },
-      useUids: useMons.map((m) => String(m.uid)), matrix, cap, atCap, needLv, trainee, evo, fixed, verdict,
+      useUids: useMons.map((m) => String(m.uid)), matrix, cap, atCap, capCmp, needLv, trainee, evo, fixed, verdict,
     };
   }
 
