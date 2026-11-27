@@ -109,6 +109,7 @@
     autoFeedMin: 15,
     autoTeamProtect: true,   // 异色与传说（种族值 ≥ 580）算作核心，不会被自动换下
     battleCounter: false,    // 战斗中自动换克制（点头像换人）
+    autoTrainee: false,      // PC 里有练满后明显更强的，自动换上来当练级新人
     autoHatch: true,         // 蛋孵好了自动孵化
     autoDeposit: false,      // 培育屋空位自动放入宝可梦（百变怪优先）
     autoEvent: false,        // 活动队伍选好后自动出发（实验）
@@ -132,18 +133,18 @@
   };
   const PRESETS = {
     push: {
-      label: '推关', desc: '自动去最新章、清掉会把人拉回旧章的循环；全队到上限还连输时，只补 1～2 个克制位（练好的核心不动），过关后换回；按需买糖',
-      cfg: { ...MODE_BASE, progress: true, counterSwap: true, battleCounter: true, autoShop: true, autoDeposit: true,
+      label: '推关', desc: '自动去最新章、清掉会把人拉回旧章的循环；全队到上限还连输时，只补 1～2 个克制位（核心不动），过关后换回；PC 里有练满后更强的就换一只上来练；按需买糖',
+      cfg: { ...MODE_BASE, progress: true, counterSwap: true, battleCounter: true, autoTrainee: true, autoShop: true, autoDeposit: true,
         berryFamilies: { shiny: false, dex: false, rare: false, capture: false, xp: true, money: true, roam: false } },
     },
     grind: {
-      label: '练级刷钱', desc: '留在您选的章（日程页「章节收益」告诉您哪章钱多），赚的钱按需买糖升级；不换章、不换队',
-      cfg: { ...MODE_BASE, progress: false, counterSwap: false, battleCounter: true, autoShop: true, autoDeposit: true,
+      label: '练级刷钱', desc: '留在您选的章（日程页「章节收益」告诉您哪章钱多），赚的钱按需买糖升级；不换章，只在 PC 里有练满后更强的时候换一只上来练',
+      cfg: { ...MODE_BASE, progress: false, counterSwap: false, battleCounter: true, autoTrainee: true, autoShop: true, autoDeposit: true,
         berryFamilies: { shiny: false, dex: false, rare: false, capture: false, xp: true, money: true, roam: false } },
     },
     dex: {
       label: '抓宠图鉴', desc: '留在您选的章（日程页列出各章还没抓到的宝可梦），优先吃闪光、图鉴、稀有、捕获树果；不换章、不换队、不买糖',
-      cfg: { ...MODE_BASE, progress: false, counterSwap: false, battleCounter: false, autoShop: false, autoDeposit: true, nightGuard: true, phaseNotify: true,
+      cfg: { ...MODE_BASE, progress: false, counterSwap: false, battleCounter: false, autoTrainee: false, autoShop: false, autoDeposit: true, nightGuard: true, phaseNotify: true,
         berryFamilies: { shiny: true, dex: true, rare: true, capture: true, xp: false, money: false, roam: true } },
     },
   };

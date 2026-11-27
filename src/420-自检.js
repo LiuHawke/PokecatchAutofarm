@@ -221,7 +221,16 @@
       S.teamPrefs = { pins: [], trainee: null, coreOff: ['c6'] };
       const core = teamFixed({ team: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'] }, poolC);
       S.teamPrefs = prefsOld;
-      ok('战斗', '核心队：队里等级最高的 4 只不被换（取消核心的那只除外）', core.join() === 'c5,c4,c3,c2', core.join());
+      ok('战斗', '核心队：还没算潜力时按等级，前 4 只不被换（取消核心的那只除外）', core.join() === 'c5,c4,c3,c2', core.join());
+      const svP = { team: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'], mons: poolC, adv: { chapter: 7, unlocked: 7, badges: [], loops: [], deaths: {} } };
+      const fP = facts(svP);
+      const potOld = S.teamPot;
+      S.teamPot = { at: now(), region: fP.region, cap: fP.cap, tgt: '测试', s: { c1: 0.9, c2: 0.2, c3: 0.8, c4: 0.1, c5: 0.3, c6: 0.7 }, to: {} };
+      S.teamPrefs = { pins: [], trainee: null, coreOff: [] };
+      const coreP = teamFixed(svP, poolC);
+      S.teamPrefs = prefsOld;
+      S.teamPot = potOld;
+      ok('战斗', '核心队按潜力排：前期等级高但练满也不强的不占主力', coreP.join() === 'c1,c3,c6,c5', coreP.join());
       ok('战斗', '换下几只的计数（补空位不算）', teamSwapCount(['a', 'b', 'c'], ['a', 'b', 'c', 'd']) === 0 && teamSwapCount(['a', 'b', 'c'], ['a', 'x', 'y']) === 2);
     }
     {

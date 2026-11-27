@@ -22,7 +22,8 @@
     if (!S.teamPrefs) {
       const p = safeParse(lsGet(TEAM_KEY), null) || safeParse(storeGet(TEAM_KEY, null), null) || {};
       S.teamPrefs = { pins: Array.isArray(p.pins) ? p.pins.map(String) : [], trainee: p.trainee != null ? String(p.trainee) : null,
-        coreOff: Array.isArray(p.coreOff) ? p.coreOff.map(String) : [] };
+        coreOff: Array.isArray(p.coreOff) ? p.coreOff.map(String) : [], traineeAuto: !!p.traineeAuto,
+        traineeNo: Array.isArray(p.traineeNo) ? p.traineeNo.map(String) : [] };
     }
     return S.teamPrefs;
   }
@@ -39,7 +40,10 @@
   }
   function setTrainee(uid) {
     const p = teamPrefs();
+    // 玩家取消了自动选的新人：以后不再自动选它
+    if (p.trainee && p.traineeAuto && (uid == null || p.trainee === String(uid))) p.traineeNo = [...(p.traineeNo || []), p.trainee].slice(-20);
     p.trainee = uid == null || p.trainee === String(uid) ? null : String(uid);
+    p.traineeAuto = false;
     saveTeamPrefs();
   }
 
@@ -64,9 +68,55 @@
     if (p.trainee) add(p.trainee, '练级新人');
     if (S.cfg.autoTeamProtect) for (const u of team) if (monProtected(byUid.get(u))) add(u, byUid.get(u).shiny ? '异色' : '传说级');
     const off = new Set(p.coreOff || []);
-    team.filter((u) => !off.has(u)).sort((a, b) => (byUid.get(b).level || 1) - (byUid.get(a).level || 1))
+    // 主力按「练到上限后有多强」排；还没算过潜力（或队伍变了）时退回按等级
+    const pot = teamPotFor(save);
+    const byPot = pot && team.every((u) => pot.s[u] != null);
+    const rank = byPot ? (u) => pot.s[u] : (u) => byUid.get(u).level || 1;
+    team.filter((u) => !off.has(u)).sort((a, b) => rank(b) - rank(a))
       .slice(0, TEAM_CORE_TOP).forEach((u) => add(u, '主力'));
     return out.slice(0, 6);
+  }
+
+  /** 当前地区、当前上限下算好的潜力表；过期或换了地区返回 null */
+  function teamPotFor(save) {
+    const pot = S.teamPot;
+    if (!pot || !save || !save.adv) return null;
+    const f = facts(save);
+    return f && pot.region === f.region && pot.cap === f.cap && now() - pot.at < 3 * 3600000 ? pot : null;
+  }
+
+  /**
+   * 潜力：单只练到上限（会按等级进化的先进化）后打推进目标的得分。
+   * 现队 + PC 里种族值最高的 14 只，单只 16 场模拟，在配队计算里顺带算。
+   */
+  async function teamPotCompute(save, f, pool, tgt, cap, unit) {
+    const team = new Set((save.team || []).map(String));
+    const G = nsOk() ? NS().Game : null;
+    const bst = (id) => (BASE[id] || []).reduce((a, v) => a + v, 0);
+    const grown = (m) => {
+      let cur = { ...m, level: Math.max(m.level || 1, cap) };
+      for (let i = 0; i < 2 && G && typeof G.levelEvolutions === 'function'; i++) {
+        let evs = [];
+        try { evs = G.levelEvolutions(cur) || []; } catch { break; }
+        const to = evs.map((e) => e.to).filter((id) => btKnown(id)).sort((a, b) => bst(b) - bst(a))[0];
+        if (!to) break;
+        cur = { ...cur, id: to };
+      }
+      return cur;
+    };
+    const cands = pool.filter((m) => !team.has(String(m.uid)))
+      .map((m) => ({ m, g: grown(m) })).sort((a, b) => bst(b.g.id) - bst(a.g.id)).slice(0, 14);
+    const list = [...pool.filter((m) => team.has(String(m.uid))).map((m) => ({ m, g: grown(m) })), ...cands];
+    const s = {}, to = {};
+    for (const { m, g } of list) {
+      const u = unit({ ...g, uid: `${m.uid}@pot` }, g.level);
+      if (!u) continue;
+      s[String(m.uid)] = teamEval([u], tgt, 16, 5).score;
+      if (g.id !== m.id) to[String(m.uid)] = g.id;
+      await idle();
+    }
+    S.teamPot = { at: now(), region: f.region, cap: f.cap, tgt: tgt.label, s, to };
+    return S.teamPot;
   }
   /** 固定在队里的 uid：就是核心队员 */
   function teamFixed(save, pool) {
@@ -579,6 +629,7 @@
     const cap = Math.max(f.cap || 1, ...useMons.map((m) => m.level || 1));
     const atCap = tgt.kind === 'wild' ? use : teamAtLevel(useMons, tgt, cap, unit, bg ? 40 : 150);
     await idle();
+    if (key === 'auto' && tgt.kind !== 'wild') await teamPotCompute(save, f, pool, tgt, f.cap || cap, unit);
     // 现队和推荐队都练到上限时的对比：没到上限时两边现在可能都是 0%，提前补位看这个
     const capCmp = tgt.kind === 'wild' || setKey(curMons) === setKey(bestMons) ? null
       : { cur: teamAtLevel(curMons, tgt, cap, unit, 40).clear, best: teamAtLevel(bestMons, tgt, cap, unit, 40).clear };

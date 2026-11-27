@@ -111,15 +111,18 @@
     const coreList = teamCoreInfo(save, teamPool(save, f.region));
     const coreWhy = new Map(coreList.map((x) => [x.uid, x.why]));
     const curTeam = new Set((save.team || []).map(String));
+    const potT = teamPotFor(save);
     const monRow = (uid, cls) => {
       const m = byUid.get(uid);
       if (!m) return '';
+      const pv = potT && potT.s[uid] != null
+        ? ` <span class="p-sub" title="单只练到 Lv.${potT.cap}${potT.to[uid] ? `（进化成 ${TA_NAME[potT.to[uid] - 1] || ''}）` : ''}后打${esc(potT.tgt)}的得分，主力按它排">潜力 ${Math.round(potT.s[uid] * 100)}${potT.to[uid] ? '↑' : ''}</span>` : '';
       const pin = prefs.pins.includes(uid), tr = prefs.trainee === uid;
       const why = coreWhy.get(uid), off = (prefs.coreOff || []).includes(uid);
       const coreBtn = curTeam.has(uid) && (why === '主力' || off)
         ? `<button class="tm-ic ${why ? 'on' : ''}" data-core="${esc(uid)}" title="${why ? '主力核心：自动化不会换下。点一下取消' : '已取消主力核心：卡关补位时可以被换下。点一下恢复'}">⭐</button>` : '';
       return `<div class="tm-mon ${cls}">${monImg(m.id)}
-        <div class="nm"><b>${esc(taMonName(m))}</b>${m.shiny ? '✨' : ''} <span class="p-sub">Lv.${m.level}</span>${why ? ` <span style="font-size:10px;color:#ffcb05;border:1px solid #ffcb0566;border-radius:4px;padding:0 3px">核心·${esc(why)}</span>` : ''}<div class="p-sub">${esc(typesCn(m.id))}</div></div>
+        <div class="nm"><b>${esc(taMonName(m))}</b>${m.shiny ? '✨' : ''} <span class="p-sub">Lv.${m.level}</span>${pv}${why ? ` <span style="font-size:10px;color:#ffcb05;border:1px solid #ffcb0566;border-radius:4px;padding:0 3px">核心·${esc(why)}</span>` : ''}<div class="p-sub">${esc(typesCn(m.id))}</div></div>
         ${coreBtn}
         <button class="tm-ic ${pin ? 'on' : ''}" data-pin="${esc(uid)}" title="锁定：永远是核心，不在队里时推荐会把它带上">📌</button>
         <button class="tm-ic ${tr ? 'on' : ''}" data-tr="${esc(uid)}" title="练级新人：固定在队里，喂糖优先">🎓</button></div>`;
@@ -192,7 +195,7 @@
       </div>
       ${trainee}${fillNote}
       <div class="tm-cols" style="margin-top:8px"><div><h4>现在的队伍</h4>${curCol}</div><div><h4>${tp.keep ? '推荐' : '推荐（绿框 = 新换上）'}</h4>${bestCol}</div></div>
-      <div class="p-sub">标「核心」的不会被推荐或补位换下；推荐最多改 ${TEAM_MAX_SWAPS} 个位置，而且要比现队高出 ${Math.round(TEAM_STICKY * 100)} 分以上才会给出。⭐ 取消或恢复「主力」核心，📌 锁定。</div>
+      <div class="p-sub">标「核心」的不会被推荐或补位换下；推荐最多改 ${TEAM_MAX_SWAPS} 个位置，而且要比现队高出 ${Math.round(TEAM_STICKY * 100)} 分以上才会给出。⭐ 取消或恢复「主力」核心，📌 锁定，🎓 练级新人。主力按「潜力」排（练到上限、会进化的先进化后的模拟得分，↑ 表示算的是进化后）。</div>
       ${roomRows ? `<h4>各间胜率</h4>${roomRows}` : ''}
       ${loadout}
       ${coverageSection(f)}
@@ -446,7 +449,8 @@
         ${num('shopBudget', '每小时最多花多少 ₽', 0, 100000000, 1000)}
         ${num('shopUnitMax', '单笔超过多少 ₽ 不自动买', 1000, 100000000, 1000)}`)}
       ${grp('队伍', `
-        <div class="p-sub" style="padding:2px 0 4px">平时不会自动换队。核心队员（锁定、练级新人、现队等级前 4 名）永远不会被自动换下；只有推关模式卡关时，按模拟补 1～2 个克制位，过关后换回。</div>
+        <div class="p-sub" style="padding:2px 0 4px">平时不按模拟整队重排。核心队员（锁定、练级新人、现队里「潜力」前 4 名）永远不会被自动换下。潜力 = 单只练到等级上限（会进化的先进化）后打下一道馆的模拟得分，所以前期等级高但不强的不会一直占着主力。</div>
+        ${chk('autoTrainee', '培养新人：PC 里有练满后明显比队里最弱的非核心队员强的，自动换上来当练级新人（喂糖优先，一次一只，练到上限后转为主力）')}
         ${chk('autoTeamProtect', '异色 / 传说级（种族值 ≥ 580）也算核心，不会被自动换下')}
         ${chk('battleCounter', '战斗中自动换克制：场上这只明显打不过当前对手时，点替补的头像换上更合适的（实验）')}
         ${chk('raidOptimize', '团体战 / 活动选队面板打开时，替您点一次游戏自带的「优化」（每个首领每天一次，不点加入）')}

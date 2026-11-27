@@ -163,10 +163,11 @@
     }
     if (PRESET_LEGACY[saved.preset]) S_BOOT.legacyPreset = saved.preset;
     const fam = { ...DEFAULTS.berryFamilies, ...(saved.berryFamilies || {}) };
-    // 1.2.2 以前没有「游走传说」果：按所在模式补上，免得模式被认成「自定义」
-    if (saved.berryFamilies && !('roam' in saved.berryFamilies)) {
-      const p = PRESETS[saved.preset] || PRESETS[PRESET_LEGACY[saved.preset]];
-      fam.roam = p ? !!p.cfg.berryFamilies.roam : true;
+    // 新版本给模式加了设置项（如游走传说果、培养新人）：按所在模式补上，免得模式被认成「自定义」
+    const mode = PRESETS[saved.preset] || PRESETS[PRESET_LEGACY[saved.preset]];
+    if (mode && Object.keys(saved).length) {
+      for (const [k, v] of Object.entries(mode.cfg)) if (k !== 'berryFamilies' && !(k in saved)) saved[k] = v;
+      if (saved.berryFamilies) for (const [k, v] of Object.entries(mode.cfg.berryFamilies)) if (!(k in saved.berryFamilies)) fam[k] = v;
     }
     const c = { ...DEFAULTS, ...saved, berryFamilies: fam };
     for (const k of Object.keys(c)) if (!(k in DEFAULTS) && k !== 'migratedFrom') delete c[k];
