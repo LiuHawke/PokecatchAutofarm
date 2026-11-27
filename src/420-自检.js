@@ -23,6 +23,7 @@
       ['游戏设置窗不乱点', 'modal dexcard-modal gd-modal opt-modal', '<p>设置</p>' + b('OK', 'btn primary'), 'warn'],
       ['放生确认交给玩家', 'modal', '<p>确定要放生这只宝可梦吗？</p>' + b('取消') + b('确定'), 'warn'],
       ['自己发起的进化确认', 'modal', '<p>要让2只宝可梦进化吗？</p>' + b('取消', 'btn ghost') + b('进化', 'btn primary'), 'click', '进化', { evo: 1 }],
+      ['排队晚到的进化确认（开着自动进化）', 'modal', '<p>要让1只宝可梦进化吗？</p>' + b('取消', 'btn ghost') + b('进化', 'btn primary'), 'click', '进化'],
       ['花钱的确认不自动点', 'modal', '<p>花费 5,000 ₽ 购买？</p>' + b('取消') + b('确定'), 'warn'],
       ['自己发起的购买确认', 'modal', '<p>花费 5,000 ₽ 购买？</p>' + b('取消') + b('确定'), 'click', '确定', { shop: 1 }],
       ['树果替换（脚本发起）', 'modal dexcard-modal ot-dlg', '<p>替换你的树果？</p>' + b('替换') + b('保留'), 'click', '替换', { berry: 1 }],
@@ -35,7 +36,7 @@
     ];
     const saved = { cfg: S.cfg, intents: S.intents, userAt: S.userAt };
     try {
-      S.cfg = { ...S.cfg, autoDex: true, autoModal: true, autoGift: true };
+      S.cfg = { ...S.cfg, autoDex: true, autoModal: true, autoGift: true, autoEvo: true };
       for (const [name, cls, html, act, btnText, intents] of fixtures) {
         S.intents = {};
         S.userAt = 0;

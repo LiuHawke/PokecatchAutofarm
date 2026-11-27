@@ -104,9 +104,12 @@
       const swap = btns.find((b) => /^\s*(替换|Remplacer|Replace|Reemplazar|Ersetzen)/i.test(b.textContent));
       if (swap) return { kind: 'berry', act: 'click', btn: swap };
     }
-    if (intentFresh('evo', 5000)) {
-      const evo = btns.find((b) => /^\s*(进化|Évoluer|Evolve|Faire évoluer)/i.test(b.textContent));
-      if (evo) return { kind: 'evo', act: 'click', btn: evo };
+    // 「要让 N 只宝可梦进化吗？」：确认框会排在别的弹窗后面，等轮到时常已过了几秒。
+    // 开着自动进化、玩家最近 10 秒没操作（不是他自己点的）就替他确认
+    const evo = btns.find((b) => /^\s*(进化|Évoluer|Evolve|Faire évoluer)/i.test(b.textContent));
+    if (evo && (intentFresh('evo', 5000)
+        || (S.cfg.autoEvo && !userBusy(10000) && /进化吗|évoluer.*\?|evolve.*\?/i.test(text)))) {
+      return { kind: 'evo', act: 'click', btn: evo, log: intentFresh('evo', 5000) ? null : ['evo', '进化确认已自动点「进化」'] };
     }
 
     // 普通确认：按钮 ≤ 3 且有安全文案；花钱的确认只放行脚本自己发起的
