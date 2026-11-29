@@ -121,7 +121,7 @@
       const m = monByUid(p.trainee);
       if (!m) { p.trainee = null; p.traineeAuto = false; saveTeamPrefs(); return; }
       // 自动选的新人被玩家手动换下了：当作不要它
-      if (p.traineeAuto && !(save.team || []).map(String).includes(p.trainee) && now() - (S.traineeAt || 0) > 10 * 60000) {
+      if (p.traineeAuto && !(save.team || []).map(String).includes(p.trainee) && now() - (p.traineeAt || 0) > 10 * 60000) {
         log('team', `培养新人：${monLabel(m.uid)} 被换出了队伍，以后不再自动选它`);
         setTrainee(null);
         return;
@@ -133,7 +133,7 @@
       return;
     }
     const pot = teamPotFor(save);
-    if (!pot || progState().fill || now() - (S.traineeAt || 0) < 30 * 60000 || !autoIdle(15000)) return;
+    if (!pot || progState().fill || now() - (p.traineeAt || 0) < 30 * 60000 || !autoIdle(15000)) return;
     const team = (save.team || []).map(String);
     if (team.length < 6) return;
     const fixed = new Set(teamFixed(save, teamPool(save, f.region)));
@@ -143,13 +143,14 @@
       .map((u) => ({ u, m: monByUid(u), s: pot.s[u] })).filter((x) => x.m && (x.m.level || 1) < f.cap)
       .sort((a, b) => b.s - a.s)[0];
     if (!weak || !cand || cand.s < pot.s[weak] + TRAINEE_GAIN) return;
-    S.traineeAt = now();
+    p.traineeAt = now();
     const evo = pot.to[cand.u] ? `（练到 Lv.${f.cap} 会进化成 ${TA_NAME[pot.to[cand.u] - 1] || '#' + pot.to[cand.u]}）` : '';
     const sc = (x) => Math.round(x * 100);
     log('team', `培养新人：${monLabel(cand.u)}${evo} 练满后比 ${monLabel(weak)} 强（单挑${pot.tgt}得分 ${sc(cand.s)} 对 ${sc(pot.s[weak])}），换上它练级`);
     const r = await applyTeam(team.map((u) => (u === weak ? cand.u : u)), '培养新人');
-    if (r && r.ok) { p.trainee = cand.u; p.traineeAuto = true; saveTeamPrefs(); }
+    if (r && r.ok) { p.trainee = cand.u; p.traineeAuto = true; }
     else log('warn', `培养新人没换成：${(r && r.msg) || '未知原因'}，30 分钟后再看`);
+    saveTeamPrefs();
   }
 
   async function undoTeam() {

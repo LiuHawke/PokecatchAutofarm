@@ -23,7 +23,7 @@
       const p = safeParse(lsGet(TEAM_KEY), null) || safeParse(storeGet(TEAM_KEY, null), null) || {};
       S.teamPrefs = { pins: Array.isArray(p.pins) ? p.pins.map(String) : [], trainee: p.trainee != null ? String(p.trainee) : null,
         coreOff: Array.isArray(p.coreOff) ? p.coreOff.map(String) : [], traineeAuto: !!p.traineeAuto,
-        traineeNo: Array.isArray(p.traineeNo) ? p.traineeNo.map(String) : [] };
+        traineeNo: Array.isArray(p.traineeNo) ? p.traineeNo.map(String) : [], traineeAt: +p.traineeAt || 0 };
     }
     return S.teamPrefs;
   }
@@ -126,7 +126,7 @@
   function toggleCore(uid) {
     const p = teamPrefs();
     uid = String(uid);
-    p.coreOff = (p.coreOff || []).includes(uid) ? p.coreOff.filter((u) => u !== uid) : [...(p.coreOff || []), uid].slice(-12);
+    p.coreOff = (p.coreOff || []).includes(uid) ? p.coreOff.filter((u) => u !== uid) : [...(p.coreOff || []), uid].slice(-40);
     saveTeamPrefs();
   }
 

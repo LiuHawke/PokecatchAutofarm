@@ -30,45 +30,96 @@
     } catch { return null; }
   }
 
-  /** 每个玩法今天的状态（只读存档里能看到的字段，看不到的标「未知」） */
+  /** 游戏里各玩法的模块名（都有 unlocked()，存档带 ignoreLock 时也算开放） */
+  const MODE_MOD = { raid: 'Raids', under: 'Underground', candy: 'CandyRun', tower: 'Tower', wboss: 'WorldBoss', bloc: 'BlocBoss' };
+  const MODE_LOCK_HINT = {
+    raid: '需要关都冠军徽章', under: '需要神奥森林徽章', candy: '需要丰缘冠军徽章',
+    tower: '需要打赢丰缘联盟', wboss: '需要打赢神奥联盟', bloc: '需要打赢合众联盟',
+  };
+  /** 状态排序：能做的排前面 */
+  const MODE_RANK = { '进行中': 0, '临近截止': 1, '可玩': 2, '今日已打': 3, '本周已打': 3, '今日已派完': 3, '未解锁': 9 };
+
+  const modCall = (mod, fn, ...a) => {
+    try { return mod && typeof mod[fn] === 'function' ? mod[fn](...a) : undefined; } catch { return undefined; }
+  };
+  /** 下次日切（团体战、糖果工厂、方块首领按游戏的日期键切换） */
+  function modeDayResetIn() {
+    const R = NS() && NS().Raids;
+    const t = +modCall(R, 'nextDay');
+    if (t > now()) return t - now();
+    const d = new Date();
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - now();
+  }
+
+  /**
+   * 每个玩法今天的状态：优先读游戏自己的 unlocked() / why() / 剩余次数，
+   * 拿不到游戏接口时退回按徽章判断。返回按「能做的在前」排好的列表。
+   */
   function modeStatus(save, f) {
     const out = [];
-    const open = Object.fromEntries((f.modes || []).map((m) => [m.key, m]));
+    const guess = Object.fromEntries((f.modes || []).map((m) => [m.key, m]));
+    const ns = NS();
+    const run = (save.adv || {}).tower;
+    const day = fmtDur(modeDayResetIn());
     for (const key of MODE_ORDER) {
-      const m = open[key];
-      if (!m) continue;
-      let state = m.open ? '可玩' : '未解锁';
-      let hint = '';
-      if (m.open) {
-        if (key === 'tower') {
-          const best = ((save.tower || {}).best || {}).floor | 0;
-          const h = Math.round(towerResetIn() / 3600000);
-          hint = `本周最高 ${best} 层，${h} 小时后重置`;
-          if (h < 24 && best % 10 !== 0) state = '临近截止';
+      const g = guess[key];
+      if (!g) continue;
+      const mod = ns && ns[MODE_MOD[key]];
+      const real = modCall(mod, key === 'wboss' ? 'open' : 'unlocked');
+      const open = typeof real === 'boolean' ? real : g.open;
+      let state = open ? '可玩' : '未解锁';
+      let hint = open ? '' : MODE_LOCK_HINT[key];
+      if (open) {
+        if (key === 'candy' || key === 'bloc') {
+          const why = modCall(mod, 'why');
+          const best = key === 'candy' ? +modCall(mod, 'best') || 0 : 0;
+          if (why === 'running' || (key === 'candy' && run && run.kind === 'candy')) state = '进行中';
+          else if (why === 'played') state = '今日已打';
+          else if (why === undefined) {
+            const b = save[key] || {};
+            if (b.played && String(b.played).slice(0, 10) === parisDay()) state = '今日已打';
+          }
+          hint = [best ? `最高第 ${best} 层` : '',
+            why === 'day' ? '今天的关卡还没从服务器拿到（要登录）' : why === 'team' ? '没有能上场的宝可梦' : '',
+            state === '今日已打' ? `${day} 后刷新` : ''].filter(Boolean).join('，');
+        } else if (key === 'tower') {
+          // 直接读存档（游戏的 run() / best() 会顺手清理过期记录）
+          const tw = save.tower || {}, week = modCall(mod, 'weekKey');
+          const thisWeek = (x) => x && (week == null || x.week === week);
+          const best = thisWeek(tw.best) ? tw.best.floor | 0 : 0;
+          const cur = thisWeek(tw.run) ? tw.run : null;
+          const left = towerResetIn();
+          if (cur || (run && run.kind !== 'candy')) state = '进行中';
+          else if (left < 24 * 3600000 && best % 10 !== 0) state = '临近截止';
+          hint = `${cur && cur.floor ? `正在第 ${cur.floor} 层，` : ''}本周最高 ${best} 层（每 10 层一个里程碑），${fmtDur(left)} 后重置`;
         } else if (key === 'under') {
-          const u = save.under || {};
-          hint = u.day ? `今日已派 ${(u.used | 0)} 次` : '';
+          const left = modCall(mod, 'left'), per = modCall(mod, 'perDay');
+          const slots = modCall(mod, 'slots');
+          const out2 = Array.isArray(slots) ? slots.length : 0;
+          if (typeof left === 'number') {
+            if (left <= 0) state = '今日已派完';
+            hint = `今天还能派 ${left}${per ? `/${per}` : ''} 次${out2 ? `，${out2} 只在通道里` : ''}${left <= 0 ? `，${day} 后刷新` : ''}`;
+          } else {
+            const u = save.under || {};
+            hint = u.day ? `今日已派 ${(u.sent | 0)} 次` : '';
+          }
         } else if (key === 'raid') {
-          const r = save.raids || {};
-          hint = r.last ? `上次 ${String(r.last).slice(0, 10)}` : '';
           const today = raidToday();
           if (today && today.length) {
             hint = today.map((x) => `${x.name}：${x.boss ? TA_NAME[x.boss - 1] || '#' + x.boss : '?'}${x.won ? '（已赢）' : x.tried ? `（今天试了 ${x.tried} 次）` : ''}`).join('；');
-            if (today.every((x) => x.won)) state = '今日已打';
+            if (today.every((x) => x.won)) { state = '今日已打'; hint += `；${day} 后刷新`; }
+          } else {
+            const r = save.raids || {};
+            hint = r.last ? `上次 ${String(r.last).slice(0, 10)}` : '';
           }
-        } else if (key === 'bloc' || key === 'candy') {
-          const b = save[key] || {};
-          if (b.played && String(b.played).slice(0, 10) === parisDay()) state = '今日已打';
+        } else if (key === 'wboss') {
+          const left = modCall(mod, 'left');
+          hint = typeof left === 'number' && left > 0 ? `本期今天还能打 ${left} 次` : '现在不在可出击阶段（每期从周五 18:00 巴黎时间开始）';
         }
-      } else {
-        hint = {
-          raid: '需要关都冠军徽章', under: '需要神奥森林徽章', candy: '需要丰缘冠军徽章',
-          tower: '需要打赢丰缘联盟', wboss: '需要打赢神奥联盟', bloc: '需要打赢合众联盟',
-        }[key];
       }
-      out.push({ key, zh: m.zh, cycle: m.cycle, open: m.open, state, hint });
+      out.push({ key, zh: g.zh, cycle: g.cycle, open, state, hint });
     }
-    return out;
+    return out.sort((a, b) => (MODE_RANK[a.state] ?? 5) - (MODE_RANK[b.state] ?? 5));
   }
 
   /** 新解锁的玩法提醒一次；对战塔临近截止且有里程碑没拿时提醒一次 */

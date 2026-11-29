@@ -105,6 +105,8 @@
     const own = (s) => /chrome-extension:|moz-extension:|\/app\.js/.test(s || '') && !/\/bundle\/app\./.test(s || '');
     PAGE_WIN.addEventListener('error', (e) => {
       if (!(e instanceof ErrorEvent)) return;
+      // 浏览器对布局抖动的提示，不是真报错
+      if (/ResizeObserver loop/.test(e.message || '')) return;
       const where = `${e.filename || ''}:${e.lineno || 0}`;
       const stack = (e.error && e.error.stack) || where;
       logError(own(stack + where) ? '助手报错' : '游戏报错', e.error || e.message, stack);

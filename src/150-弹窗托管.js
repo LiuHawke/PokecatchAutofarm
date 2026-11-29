@@ -8,7 +8,7 @@
     return $$('button, .btn', modal).find((b) => {
       const t = b.textContent.trim();
       if ((!test && b.offsetParent === null) || t.length > 14 || DENY.test(t)) return false;
-      return /^(继续|太棒了|好的|明白了|知道了|OK|Okay|Continue|Continuer|Super|Génial|Bravo|Weiter|Continuar|계속|続ける|はい)[\s!！。.~～]*$/i.test(t);
+      return /^(继续|太棒了|好的|明白了|知道了|OK|Okay|Continue|Continuer|Super|Génial|Bravo|Weiter|Continuar|Compris|Got it|懂了|了解|계속|続ける|はい)[\s!！。.~～]*$/i.test(t);
     });
   }
 
@@ -41,7 +41,7 @@
   ];
   const MODAL_KNOWN = new Set(['modal', 'dexcard-modal', 'oc-modal', 'ot-dlg', 'ot-dlg-bn', 'ot-pickdlg', 'mon-modal', 'bag-modal',
     'pl-modal', 'gt-modal', 'bs-modal', 'fc-modal', 'gd-modal', 'gd-tip-modal', 'raid-dlg', 'rd-dlg', 'mk-dlg', 'mkc-modal', 'ug-dlg',
-    'ug-back', 'ug-recap', 'cr-back', 'tw-back', 'dp-modal', 'sup-modal', 'tab-modal', 'confirm-modal', 'opt-modal']);
+    'ug-back', 'ug-recap', 'cr-back', 'tw-back', 'dp-modal', 'sup-modal', 'tab-modal', 'confirm-modal', 'opt-modal', 'merge-dlg']);
 
   function modalButtons(m, test) {
     return $$('button, .btn', m).filter((b) => !b.disabled && (test || b.offsetParent !== null));

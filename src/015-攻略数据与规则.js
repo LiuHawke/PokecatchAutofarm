@@ -108,7 +108,7 @@
       xpDemand: team.reduce((a, t) => a + t.toCap, 0),
       candyOwnedXp,
       deathsHere: ((adv.deaths || {})[ch]) | 0,
-      special: adv.event ? '活动' : adv.zone ? '区域' : adv.tower ? '对战塔' : adv.league ? '联盟' : '',
+      special: adv.event ? '活动' : adv.zone ? '区域' : adv.tower ? (adv.tower.kind === 'candy' ? '糖果工厂' : '对战塔') : adv.league ? '联盟' : '',
       nodeType: node ? node.type : '',
       money: save.money || 0,
       monsN: (save.mons || []).length,
@@ -121,6 +121,8 @@
     f.leagueDeaths = lgChs.reduce((a, c) => a + (((adv.deaths || {})[c]) | 0), 0);
     // 还在打本地区联盟时，联盟循环只会把人送回联盟第 1 间，不妨碍推进
     f.loops = (adv.loops || []).filter((x) => !(loopIsLeague(x) && loopRegion(x) === region && lgChs.includes(unlocked)));
-    f.modes = MODES.map((m) => ({ key: m.key, zh: m.zh, cycle: m.cycle, open: !!m.test(f) }));
+    // 存档里的 ignoreLock：游戏给这个玩法免了解锁条件
+    const freed = { candy: save.candy, tower: save.tower, bloc: save.bloc, raid: save.raids };
+    f.modes = MODES.map((m) => ({ key: m.key, zh: m.zh, cycle: m.cycle, open: !!m.test(f) || !!(freed[m.key] || {}).ignoreLock }));
     return f;
   }

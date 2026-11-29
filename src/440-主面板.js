@@ -310,27 +310,34 @@
     const f = facts(save);
     if (!f) { body.innerHTML = '<div class="p-sub">还没读到存档</div>'; return; }
     const modes = modeStatus(save, f);
-    const color = { '可玩': '#4ade80', '临近截止': '#fbbf24', '今日已打': '#6b7488', '未解锁': '#6b7488' };
+    const color = { '进行中': '#60a5fa', '可玩': '#4ade80', '临近截止': '#fbbf24', '今日已打': '#6b7488', '今日已派完': '#6b7488', '未解锁': '#4b5263' };
     const pen = save.pension || {};
     const eggs = (pen.eggs || []).filter(Boolean);
     const penMons = (pen.mons || []).filter(Boolean).map((p) => p.mon || p);
     const eggGoal = pen.eggGoal || 0;
     const ditto = penMons.some((m) => m.id === DITTO_ID);
     const buffs = Object.values(buffState(save));
+    const todo = modes.filter((m) => m.state === '可玩' || m.state === '临近截止');
+    const locked = modes.filter((m) => !m.open);
+    const modeRow = (m) => `<tr><td>${esc(m.zh)} <span class="p-sub">${m.cycle}</span></td><td style="color:${color[m.state] || '#e8ecf4'};white-space:nowrap">${m.state}</td><td class="p-sub">${esc(m.hint || '')}</td></tr>`;
+    const yieldFirst = S.cfg.preset !== 'push';
     body.innerHTML = `
-      ${chapterYieldSection()}
       <h4>每日 / 每周玩法</h4>
-      <table><tr><th>玩法</th><th>周期</th><th>状态</th><th>说明</th></tr>
-      ${modes.map((m) => `<tr><td>${esc(m.zh)}</td><td>${m.cycle}</td><td style="color:${color[m.state] || '#e8ecf4'}">${m.state}</td><td class="p-sub">${esc(m.hint || '')}</td></tr>`).join('')}</table>
-      <div class="p-sub" style="margin-top:6px">这些玩法需要登录拿服务器数据，结果由服务器校验，脚本只提醒不代打。攻略顺序：宝可方块首领 → 糖果工厂 → 团体战 → 对战塔（有里程碑且临近周一 08:00）→ 主线；地下通道不占队伍，随时派。</div>
-      ${eventTeamSection()}
+      <div class="pa-note ${todo.length ? 'ok' : 'info'}">${todo.length ? `现在可以去打：${todo.map((m) => esc(m.zh)).join('、')}` : '今天能打的都打过了（或正在进行）'}</div>
+      <table><tr><th>玩法</th><th>状态</th><th>说明</th></tr>
+      ${modes.filter((m) => m.open).map(modeRow).join('')}</table>
+      ${locked.length ? `<div class="p-sub" style="margin-top:4px">未解锁：${locked.map((m) => `${esc(m.zh)}（${esc(m.hint || '')}）`).join('、')}</div>` : ''}
+      <div class="p-sub" style="margin-top:4px">这些玩法要登录拿服务器数据、结果由服务器校验，助手只提醒不代打。建议顺序：宝可方块首领 → 糖果工厂 → 团体战 → 对战塔（临近周一重置且差里程碑时）→ 主线；地下通道不占队伍，随时派。</div>
+      <h4>树果增益</h4>
+      ${buffs.length ? buffs.map((b) => uiRow(esc((BERRY_BUFFS[b.key] || {}).label || b.key), `剩 ${b.leftMin} 分钟`)).join('') : '<div class="p-sub">没有生效中的增益</div>'}
       <h4>培育屋</h4>
       ${uiRow('寄放', `${penMons.length} 只${ditto ? '（有百变怪）' : '（没有百变怪，下蛋只能同家族配对）'}`)}
       ${penMons.length ? `<div class="p-sub">${penMons.map((m) => esc(taMonName(m)) + (m.shiny ? '✨' : '')).join('、')}</div>` : ''}
       ${uiRow('下一个蛋', eggGoal ? `进度 ${Math.min(100, Math.round(((pen.egg || 0) / eggGoal) * 100))}%` : '—')}
       ${eggs.map((e) => uiRow(`蛋 · ${esc(taMonName({ id: e.id }))}`, e.hatchAt <= now() ? '可以孵化' : `${fmtDur(e.hatchAt - now())} 后孵化`, e.hatchAt <= now() ? '#4ade80' : undefined)).join('')}
-      <h4>树果增益</h4>
-      ${buffs.length ? buffs.map((b) => uiRow(esc((BERRY_BUFFS[b.key] || {}).label || b.key), `剩 ${b.leftMin} 分钟`)).join('') : '<div class="p-sub">没有生效中的增益</div>'}`;
+      ${yieldFirst ? chapterYieldSection() : ''}
+      ${eventTeamSection()}
+      ${yieldFirst ? '' : chapterYieldSection()}`;
     bindEventTeam(body, () => { if (panelTab === 'plan') renderPanel(true); });
     bindChapterYield(body, () => { if (panelTab === 'plan') renderPanel(true); });
   }
