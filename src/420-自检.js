@@ -231,6 +231,10 @@
       S.teamPrefs = prefsOld;
       S.teamPot = potOld;
       ok('战斗', '核心队按潜力排：前期等级高但练满也不强的不占主力', coreP.join() === 'c1,c3,c6,c5', coreP.join());
+      const fakeG = { beingOf: (m) => m.fam, teamApart: () => false };
+      const dl = [{ uid: 'a', fam: 1 }, { uid: 'b', fam: 1 }, { uid: 'c', fam: 2 }, { uid: 'd', fam: 3 }, { uid: 'e', fam: 4 }];
+      const d1 = evDistinct(fakeG, dl, 2).map((m) => m.uid).join(), d2 = evDistinct(fakeG, dl, 2, new Set(['a', 'c'])).map((m) => m.uid).join();
+      ok('战斗', '活动配队：同一家族只取一只，已出过的跳过', d1 === 'a,c' && d2 === 'b,d', `${d1} / ${d2}`);
       ok('战斗', '换下几只的计数（补空位不算）', teamSwapCount(['a', 'b', 'c'], ['a', 'b', 'c', 'd']) === 0 && teamSwapCount(['a', 'b', 'c'], ['a', 'x', 'y']) === 2);
     }
     {

@@ -216,14 +216,38 @@
           + body + `<div class="p-sub">按游戏自己的首领结算函数算的（结果确定，站位顺序也有影响，按列出的顺序上场）。比较了 ${r.evals} 种 · ${(r.ms / 1000).toFixed(1)} 秒</div>`
           + (r.bans.length ? `<div class="p-sub" style="margin-top:4px">禁招建议（招式禁用对所有玩法生效，主线也会受影响）：</div>${r.bans.map((b) => `<div class="pa-row"><span>${esc(taMonName(b.m))}</span><b class="p-sub" style="font-weight:400">只留 ${b.keep.map((x) => esc(TA_MVNAME[x] || x)).join('、')}</b></div>`).join('')}
             ${banApplyButtons('bloc', r.bans)}` : '');
-      } else {
+      } else if (k === 'ug') {
         body = `<div class="pa-note ok">推荐派遣：平均到第 ${r.r.floors.toFixed(1)} 层、击败守卫 ${r.r.guards.toFixed(1)} 次（从第 ${r.floor} 层出发，每套 ${r.r.n} 次游戏原版模拟）${r.left != null ? ` · 今天还能派 ${r.left} 次` : ''}</div>`
           + body + `<div class="p-sub">共模拟 ${r.sims} 次 · ${(r.ms / 1000).toFixed(1)} 秒。地下通道的掉落有随机性，层数是平均值。</div>`;
+      } else if (k === 'candy') {
+        const tp = TA_TYPE_CN[r.type] || r.type;
+        body = `<div class="pa-note ${r.played ? 'info' : 'ok'}">今天是${esc(tp)}属性：推荐队预计打到第 ${r.r.floor.toFixed(1)} 层${r.cur ? `；现在的糖果工厂队 ${r.cur.floor.toFixed(1)} 层` : ''}（历史最高 ${r.best} 层）${r.played ? '。今天已经打过了，明天换属性后再算一次' : ''}</div>`
+          + body + `<div class="p-sub">在游戏沙盒里原样从第 1 层打到全倒（每 5 层回血、对手按当天属性生成），每套跑 ${r.r.n} 次取平均。共模拟 ${r.sims} 趟 · ${(r.ms / 1000).toFixed(1)} 秒。</div>`;
+      } else if (k === 'tower') {
+        const lv = (x) => `${esc(taMonName(x))} <span class="p-sub">Lv.${x.level}</span>`;
+        body = `<div class="pa-note info">按现在的宝可梦，本周预计打到第 ${Math.round(r.avg)} 层（${r.runs} 次模拟 ${r.min}～${r.max} 层）${r.running ? `；正在第 ${r.from} 层，还有 ${r.alive} 只能上场` : ''}；本周最高 ${r.best} 层</div>
+          <div class="p-sub">出场顺序（游戏自动排，不能选）：${r.order.slice(0, 6).map(lv).join('、')}${r.order.length > 6 ? `；后备 ${r.order.slice(6).map(lv).join('、')}…` : ''}</div>
+          <div class="p-sub">对战塔整周不回血，按能力总和从高到低依次上场，每种只算一只，低于本层 10 级的不能上（第 ${Math.round(r.avg) + 1} 层对手 Lv.${r.lvEnd}）。想打更高：练排在前面的、给它们升阶，或者用招式禁用去掉没用的招。${(r.ms / 1000).toFixed(1)} 秒</div>`;
+      } else if (k === 'raid') {
+        const pct = (x) => `${Math.round(x * 100)}%`;
+        body = r.lanes.map((l, i) => `<div class="pa-row"><span><b>${esc(l.name)}</b> · 首领 ${esc(TA_NAME[l.boss - 1] || '#' + l.boss)}${l.won ? '（今天已赢）' : ''}</span><button class="pa-btn" data-evmark="raid:${i}">标出</button></div>
+          <div class="p-sub">推荐带：${l.team.map((m, j) => `${name(m)}（单挑打掉 ${pct(l.dealt[j])}）`).join('、')}${l.cur.length ? `；现在带的：${l.cur.map((x) => `${name(x.m)}（${pct(x.dealt)}）`).join('、')}` : ''}</div>`).join('')
+          + `<div class="p-sub">自己带 ${r.mine} 只，其余是队友。用战斗模型让每只单挑首领（血量按游戏的首领倍率和 6 人加成放大），比能打掉多少血；不含首领的狂暴和路上的小怪，是近似值。${(r.ms / 1000).toFixed(1)} 秒</div>`;
+        return head + body;
+      } else if (k === 'wboss') {
+        const phase = { shield: '护盾期（可以出击）', capture: '捕获期', calm: '还没开始', soon: '还没开始', over: '本期已结束', gone: '护盾已破' }[r.phase] || r.phase;
+        body = `<div class="pa-note ${r.phase === 'shield' && r.left ? 'ok' : 'info'}">${esc(phase)}${r.phase === 'shield' ? `，今天还能出击 ${r.left} 次${r.boost > 1 ? `（今日伤害 ×${r.boost}）` : ''}` : '；下面是到时候的出击安排'}</div>`
+          + r.attacks.map((a, i) => `<div class="pa-row"><span><b>第 ${i + 1} 次</b> · 预计伤害 ${fmt(a.dmg)}</span><button class="pa-btn" data-evmark="wboss:${i}">标出</button></div><div class="p-sub">${a.team.map(name).join('、')}</div>`).join('')
+          + `<div class="p-sub">伤害 = 全队攻击力之和 × 时长（攻击力越高时长越长），每只每天只能出一次，所以每次都派剩下最强的 6 只（同一家族只派一只），和游戏的「自动选队」同一规则。伤害按游戏公式取中间值。</div>`;
+        return head + body;
       }
       return head + body + `<div class="p-btns"><button class="pa-btn" data-evmark="${k}">在 PC 里标出</button></div>`;
     };
-    return `<h4>活动配队（只推荐，不出击）</h4>${box('bloc', '宝可方块首领', '按今天的首领选队')}${box('ug', '地下通道', '按本次主题选队')}`;
+    return `<h4>活动配队（只推荐，不出击）</h4>${box('bloc', '宝可方块首领', '按今天的首领选队')}${box('ug', '地下通道', '按本次主题选队')}`
+      + `${box('candy', '糖果工厂', '按今天的属性选队')}${box('tower', '对战塔', '预测本周能打几层')}${box('raid', '团体战', '按今天的首领选人')}${box('wboss', '世界首领', '排今天的出击')}`;
   }
+
+  const EV_PICKERS = { bloc: () => blocPick(), ug: () => ugPick(), candy: () => candyPick(), tower: () => towerPick(), raid: () => raidPick(), wboss: () => wbossPick() };
 
   function bindEventTeam(body, redraw) {
     $$('[data-ev]', body).forEach((b) => {
@@ -232,15 +256,17 @@
         S.evPick = { ...(S.evPick || {}), busy: k };
         redraw();
         let r;
-        try { r = k === 'bloc' ? await blocPick() : await ugPick(); } catch (e) { r = { error: String((e && e.message) || e) }; }
+        try { r = await EV_PICKERS[k](); } catch (e) { r = { error: String((e && e.message) || e) }; }
         S.evPick = { ...(S.evPick || {}), busy: null, [k]: r };
         redraw();
       };
     });
     $$('[data-evmark]', body).forEach((b) => {
       b.onclick = () => {
-        const r = (S.evPick || {})[b.dataset.evmark];
-        const n = r && r.team ? teamHighlight(r.team.map((m) => String(m.uid))) : 0;
+        const [k, i] = b.dataset.evmark.split(':');
+        const r = (S.evPick || {})[k];
+        const team = !r ? null : k === 'raid' && i != null ? r.lanes[+i].team : k === 'wboss' && i != null ? r.attacks[+i].team : r.team;
+        const n = team ? teamHighlight(team.map((m) => String(m.uid))) : 0;
         log('info', n ? `已在格子上标出推荐的 ${n} 只` : '当前界面没有可标记的格子：先打开游戏的选队页');
       };
     });

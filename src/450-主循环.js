@@ -121,7 +121,7 @@
       teamTarget, teamEval, teamPlanAsync, teamPrefs, togglePin, setTrainee, btUnit, btSim, btFight,
       nsOk, nsWhy, nrPlanChapter, nrRun, nrEval, statsBattles: () => S.bstats, PERF, perfText,
       nrPlanLeague, nrRunLeague, nrEvalLeague, eliteTiers, eliteLeaguePick, banAdvise, banCands, applyBans, undoBans, banSelfTest,
-      blocPick, ugPick, bswOpen, bswClose, bsFinish,
+      blocPick, ugPick, candyPick, candyInfo, candyRunOnce, towerPick, towerInfo, raidPick, raidRank, wbossPick, wbossAttacks, evRunBase, bswOpen, bswClose, bsFinish,
       logError, logText, logPersist, chyCompute, chyRun, chapterFarm, teamCoreInfo, toggleCore, teamLimitSwaps, fillRestore,
       battleCounterTick, bcPick }; } catch { /* 忽略 */ }
     ensureRealDescs();   // 先存下原始描述符，之后无论保活开没开，isRealHidden() 都能读到真值
