@@ -116,7 +116,7 @@
       const m = byUid.get(uid);
       if (!m) return '';
       const pv = potT && potT.s[uid] != null
-        ? ` <span class="p-sub" title="单只练到 Lv.${potT.cap}${potT.to[uid] ? `（进化成 ${TA_NAME[potT.to[uid] - 1] || ''}）` : ''}后打${esc(potT.tgt)}的得分，主力按它排">潜力 ${Math.round(potT.s[uid] * 100)}${potT.to[uid] ? '↑' : ''}</span>` : '';
+        ? ` <span class="p-sub" title="单只${potT.to[uid] ? `进化成 ${TA_NAME[potT.to[uid] - 1] || ''}、` : ''}练到各间上限${potT.caps ? `（Lv.${potT.caps.join('/')}）` : ''}后打${esc(potT.tgt)}的平均得分，主力按它排。同一地区里不随徽章和禁招变">潜力 ${Math.round(potT.s[uid] * 100)}${potT.to[uid] ? '↑' : ''}</span>` : '';
       const pin = prefs.pins.includes(uid), tr = prefs.trainee === uid;
       const why = coreWhy.get(uid), off = (prefs.coreOff || []).includes(uid);
       const coreBtn = curTeam.has(uid) && (why === '主力' || off)
@@ -195,7 +195,7 @@
       </div>
       ${trainee}${fillNote}
       <div class="tm-cols" style="margin-top:8px"><div><h4>现在的队伍</h4>${curCol}</div><div><h4>${tp.keep ? '推荐' : '推荐（绿框 = 新换上）'}</h4>${bestCol}</div></div>
-      <div class="p-sub">标「核心」的不会被推荐或补位换下；推荐最多改 ${TEAM_MAX_SWAPS} 个位置，而且要比现队高出 ${Math.round(TEAM_STICKY * 100)} 分以上才会给出。⭐ 取消或恢复「主力」核心，📌 锁定，🎓 练级新人。主力按「潜力」排（练到上限、会进化的先进化后的模拟得分，↑ 表示算的是进化后）。</div>
+      <div class="p-sub">标「核心」的不会被推荐或补位换下；推荐最多改 ${TEAM_MAX_SWAPS} 个位置，而且要比现队高出 ${Math.round(TEAM_STICKY * 100)} 分以上才会给出。⭐ 取消或恢复「主力」核心，📌 锁定，🎓 练级新人。主力按「潜力」排（练满、会进化的先进化后打本地区联盟的模拟得分，↑ 表示算的是进化后；同一地区里不随徽章变）。</div>
       ${roomRows ? `<h4>各间胜率</h4>${roomRows}` : ''}
       ${loadout}
       ${coverageSection(f)}
@@ -456,7 +456,7 @@
         ${num('shopBudget', '每小时最多花多少 ₽', 0, 100000000, 1000)}
         ${num('shopUnitMax', '单笔超过多少 ₽ 不自动买', 1000, 100000000, 1000)}`)}
       ${grp('队伍', `
-        <div class="p-sub" style="padding:2px 0 4px">平时不按模拟整队重排。核心队员（锁定、练级新人、现队里「潜力」前 4 名）永远不会被自动换下。潜力 = 单只练到等级上限（会进化的先进化）后打下一道馆的模拟得分，所以前期等级高但不强的不会一直占着主力。</div>
+        <div class="p-sub" style="padding:2px 0 4px">平时不按模拟整队重排。核心队员（锁定、练级新人、现队里「潜力」前 4 名）永远不会被自动换下。潜力 = 单只练满（会进化的先进化）后打本地区联盟的模拟得分，所以前期等级高但不强的不会一直占着主力。</div>
         ${chk('autoTrainee', '培养新人：PC 里有练满后明显比队里最弱的非核心队员强的，自动换上来当练级新人（喂糖优先，一次一只，练到上限后转为主力）')}
         ${chk('autoTeamProtect', '异色 / 传说级（种族值 ≥ 580）也算核心，不会被自动换下')}
         ${chk('battleCounter', '战斗中自动换克制：场上这只明显打不过当前对手时，点替补的头像换上更合适的（实验）')}

@@ -77,24 +77,29 @@
     return out.slice(0, 6);
   }
 
-  /** 当前地区、当前上限下算好的潜力表；过期或换了地区返回 null */
+  /** 当前地区算好的潜力表；换了地区返回 null */
   function teamPotFor(save) {
     const pot = S.teamPot;
     if (!pot || !save || !save.adv) return null;
     const f = facts(save);
-    return f && pot.region === f.region && pot.cap === f.cap && now() - pot.at < 3 * 3600000 ? pot : null;
+    return f && pot.region === f.region ? pot : null;
   }
 
   /**
-   * 潜力：单只练到上限（会按等级进化的先进化）后打推进目标的得分。
-   * 现队 + PC 里种族值最高的 14 只，单只 16 场模拟，在配队计算里顺带算。
+   * 潜力：单只按最终形态（会按等级进化的先进化）、不带禁招，逐间练到本地区联盟该间的上限去打，取平均得分。
+   * 目标固定成联盟，拿徽章、换道馆、改禁招都不影响；同一只（种类不变）算过就沿用。
+   * 现队 + PC 里种族值最高的 14 只，在配队计算里顺带算。
    */
   async function teamPotCompute(save, f, pool, tgt, cap, unit) {
     const team = new Set((save.team || []).map(String));
     const G = nsOk() ? NS().Game : null;
     const bst = (id) => (BASE[id] || []).reduce((a, v) => a + v, 0);
+    const lg = CH.filter((c) => c.lg && c.r === f.region && c.g);
+    const rooms = lg.length
+      ? lg.map((c) => ({ cap: Math.min(100, c.cap || 100), tgt: { kind: 'gym', rooms: [gymRoom(c)] } }))
+      : [{ cap, tgt }];
     const grown = (m) => {
-      let cur = { ...m, level: Math.max(m.level || 1, cap) };
+      let cur = { ...m, level: 100, ban: [] };
       for (let i = 0; i < 2 && G && typeof G.levelEvolutions === 'function'; i++) {
         let evs = [];
         try { evs = G.levelEvolutions(cur) || []; } catch { break; }
@@ -107,15 +112,24 @@
     const cands = pool.filter((m) => !team.has(String(m.uid)))
       .map((m) => ({ m, g: grown(m) })).sort((a, b) => bst(b.g.id) - bst(a.g.id)).slice(0, 14);
     const list = [...pool.filter((m) => team.has(String(m.uid))).map((m) => ({ m, g: grown(m) })), ...cands];
-    const s = {}, to = {};
+    const old = S.teamPot && S.teamPot.region === f.region && S.teamPot.v === 2 ? S.teamPot : null;
+    const s = {}, to = {}, key = {};
     for (const { m, g } of list) {
-      const u = unit({ ...g, uid: `${m.uid}@pot` }, g.level);
-      if (!u) continue;
-      s[String(m.uid)] = teamEval([u], tgt, 16, 5).score;
-      if (g.id !== m.id) to[String(m.uid)] = g.id;
+      const uid = String(m.uid), k = `${m.id}>${g.id}`;
+      if (g.id !== m.id) to[uid] = g.id;
+      key[uid] = k;
+      if (old && old.key[uid] === k) { s[uid] = old.s[uid]; continue; }
+      let sum = 0, n = 0;
+      for (const r of rooms) {
+        const u = unit({ ...g, uid: `${uid}@pot` }, r.cap);
+        if (!u) continue;
+        sum += teamEval([u], r.tgt, 10, 5).score; n++;
+      }
+      if (n) s[uid] = sum / n;
       await idle();
     }
-    S.teamPot = { at: now(), region: f.region, cap: f.cap, tgt: tgt.label, s, to };
+    if (old) for (const u of Object.keys(old.s)) if (!(u in s)) { s[u] = old.s[u]; key[u] = old.key[u]; if (old.to[u]) to[u] = old.to[u]; }
+    S.teamPot = { v: 2, at: now(), region: f.region, caps: rooms.map((r) => r.cap), tgt: lg.length ? `${f.regionZh}联盟 ${lg.length} 间` : tgt.label, s, to, key };
     return S.teamPot;
   }
   /** 固定在队里的 uid：就是核心队员 */
