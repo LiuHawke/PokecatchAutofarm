@@ -116,7 +116,7 @@
       const m = byUid.get(uid);
       if (!m) return '';
       const pv = potT && potT.s[uid] != null
-        ? ` <span class="p-sub" title="单只${potT.to[uid] ? `进化成 ${TA_NAME[potT.to[uid] - 1] || ''}、` : ''}练到各间上限${potT.caps ? `（Lv.${potT.caps.join('/')}）` : ''}后打${esc(potT.tgt)}的平均得分，主力按它排。同一地区里不随徽章和禁招变">潜力 ${Math.round(potT.s[uid] * 100)}${potT.to[uid] ? '↑' : ''}</span>` : '';
+        ? ` <span class="p-sub" title="单只${potT.to[uid] ? `进化成 ${TA_NAME[potT.to[uid] - 1] || ''}${potT.need && potT.need[uid] ? `（要用${potT.need[uid].join('、')}）` : ''}、` : ''}练到各间上限${potT.caps ? `（Lv.${potT.caps.join('/')}）` : ''}后打${esc(potT.tgt)}的平均得分，主力按它排。同一地区里不随徽章和禁招变">潜力 ${Math.round(potT.s[uid] * 100)}${potT.to[uid] ? '↑' : ''}</span>` : '';
       const pin = prefs.pins.includes(uid), tr = prefs.trainee === uid;
       const why = coreWhy.get(uid), off = (prefs.coreOff || []).includes(uid);
       const coreBtn = curTeam.has(uid) && (why === '主力' || off)

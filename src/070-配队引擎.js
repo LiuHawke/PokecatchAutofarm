@@ -98,25 +98,32 @@
     const rooms = lg.length
       ? lg.map((c) => ({ cap: Math.min(100, c.cap || 100), tgt: { kind: 'gym', rooms: [gymRoom(c)] } }))
       : [{ cap, tgt }];
+    // 升级进化 + 道具/亲密/通信进化（安抚之铃、光之石等），分支取种族值最高的那支。
+    // 不看游戏的 evoBlocked：那是自动进化为图鉴收藏做的避让，不代表练不出来
     const grown = (m) => {
       let cur = { ...m, level: 100, ban: [] };
-      for (let i = 0; i < 2 && G && typeof G.levelEvolutions === 'function'; i++) {
+      const items = [];
+      for (let i = 0; i < 3; i++) {
         let evs = [];
-        try { evs = G.levelEvolutions(cur) || []; } catch { break; }
-        const to = evs.map((e) => e.to).filter((id) => btKnown(id)).sort((a, b) => bst(b) - bst(a))[0];
-        if (!to) break;
-        cur = { ...cur, id: to };
+        try { evs = G && typeof G.levelEvolutions === 'function' ? (G.levelEvolutions(cur) || []).map((e) => [e.to, null]) : []; } catch { /* 忽略 */ }
+        evs = evs.concat(EVO[cur.id] || []);
+        const pick = evs.filter(([id]) => btKnown(id)).sort((a, b) => bst(b[0]) - bst(a[0]))[0];
+        if (!pick) break;
+        cur = { ...cur, id: pick[0] };
+        if (pick[1]) items.push(pick[1]);
       }
+      cur.evoItems = items;
       return cur;
     };
     const cands = pool.filter((m) => !team.has(String(m.uid)))
       .map((m) => ({ m, g: grown(m) })).sort((a, b) => bst(b.g.id) - bst(a.g.id)).slice(0, 14);
     const list = [...pool.filter((m) => team.has(String(m.uid))).map((m) => ({ m, g: grown(m) })), ...cands];
-    const old = S.teamPot && S.teamPot.region === f.region && S.teamPot.v === 2 ? S.teamPot : null;
-    const s = {}, to = {}, key = {};
+    const old = S.teamPot && S.teamPot.region === f.region && S.teamPot.v === 3 ? S.teamPot : null;
+    const s = {}, to = {}, key = {}, need = {};
     for (const { m, g } of list) {
       const uid = String(m.uid), k = `${m.id}>${g.id}`;
       if (g.id !== m.id) to[uid] = g.id;
+      if (g.evoItems.length) need[uid] = g.evoItems.map((it) => EVO_ITEMS[it] || it);
       key[uid] = k;
       if (old && old.key[uid] === k) { s[uid] = old.s[uid]; continue; }
       let sum = 0, n = 0;
@@ -128,8 +135,8 @@
       if (n) s[uid] = sum / n;
       await idle();
     }
-    if (old) for (const u of Object.keys(old.s)) if (!(u in s)) { s[u] = old.s[u]; key[u] = old.key[u]; if (old.to[u]) to[u] = old.to[u]; }
-    S.teamPot = { v: 2, at: now(), region: f.region, caps: rooms.map((r) => r.cap), tgt: lg.length ? `${f.regionZh}联盟 ${lg.length} 间` : tgt.label, s, to, key };
+    if (old) for (const u of Object.keys(old.s)) if (!(u in s)) { s[u] = old.s[u]; key[u] = old.key[u]; if (old.to[u]) to[u] = old.to[u]; if (old.need[u]) need[u] = old.need[u]; }
+    S.teamPot = { v: 3, at: now(), region: f.region, caps: rooms.map((r) => r.cap), tgt: lg.length ? `${f.regionZh}联盟 ${lg.length} 间` : tgt.label, s, to, key, need };
     return S.teamPot;
   }
   /** 固定在队里的 uid：就是核心队员 */
