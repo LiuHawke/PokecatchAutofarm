@@ -120,7 +120,7 @@
       facts, planProgress, candyPlanFor, shopWant, modeStatus, levelCap, xpNeed,
       teamTarget, teamEval, teamPlanAsync, teamPotCompute, teamPotFor, teamPool, unitCache, teamPrefs, togglePin, setTrainee, btUnit, btSim, btFight,
       nsOk, nsWhy, nrPlanChapter, nrRun, nrEval, statsBattles: () => S.bstats, PERF, perfText,
-      nrPlanLeague, nrRunLeague, nrEvalLeague, eliteTiers, eliteLeaguePick, banAdvise, banCands, applyBans, undoBans, banSelfTest,
+      nrPlanLeague, nrRunLeague, nrEvalLeague, eliteTiers, eliteLeaguePick,
       blocPick, ugPick, candyPick, candyInfo, candyRunOnce, towerPick, towerInfo, raidPick, raidRank, wbossPick, wbossAttacks, evRunBase, bswOpen, bswClose, bsFinish,
       logError, logText, logPersist, chyCompute, chyRun, chapterFarm, teamCoreInfo, toggleCore, teamLimitSwaps, fillRestore,
       battleCounterTick, bcPick }; } catch { /* 忽略 */ }

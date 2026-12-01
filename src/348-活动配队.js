@@ -214,8 +214,7 @@
         const tgt = r.withBan || r.r;
         body = `<div class="pa-note ${r.played ? 'info' : 'ok'}">推荐队预计打到第 ${tgt.step} 阶 · 总伤害 ${fmt(tgt.dmg)}${r.withBan ? `（按下方禁招；不禁招 ${fmt(r.r.dmg)}）` : ''}${r.cur ? `；现在的方块首领队 第 ${r.cur.step} 阶 · ${fmt(r.cur.dmg)}` : ''}${r.played ? '。今天已经打过了，明天可用' : ''}</div>`
           + body + `<div class="p-sub">按游戏自己的首领结算函数算的（结果确定，站位顺序也有影响，按列出的顺序上场）。比较了 ${r.evals} 种 · ${(r.ms / 1000).toFixed(1)} 秒</div>`
-          + (r.bans.length ? `<div class="p-sub" style="margin-top:4px">禁招建议（招式禁用对所有玩法生效，主线也会受影响）：</div>${r.bans.map((b) => `<div class="pa-row"><span>${esc(taMonName(b.m))}</span><b class="p-sub" style="font-weight:400">只留 ${b.keep.map((x) => esc(TA_MVNAME[x] || x)).join('、')}</b></div>`).join('')}
-            ${banApplyButtons('bloc', r.bans)}` : '');
+          + (r.bans.length ? `<div class="p-sub" style="margin-top:4px">禁招建议（招式禁用对所有玩法生效，主线也会受影响）：</div>${r.bans.map((b) => `<div class="pa-row"><span>${esc(taMonName(b.m))}</span><b class="p-sub" style="font-weight:400">只留 ${b.keep.map((x) => esc(TA_MVNAME[x] || x)).join('、')}</b></div>`).join('')}` : '');
       } else if (k === 'ug') {
         body = `<div class="pa-note ok">推荐派遣：平均到第 ${r.r.floors.toFixed(1)} 层、击败守卫 ${r.r.guards.toFixed(1)} 次（从第 ${r.floor} 层出发，每套 ${r.r.n} 次游戏原版模拟）${r.left != null ? ` · 今天还能派 ${r.left} 次` : ''}</div>`
           + body + `<div class="p-sub">共模拟 ${r.sims} 次 · ${(r.ms / 1000).toFixed(1)} 秒。地下通道的掉落有随机性，层数是平均值。</div>`;
@@ -270,5 +269,4 @@
         log('info', n ? `已在格子上标出推荐的 ${n} 只` : '当前界面没有可标记的格子：先打开游戏的选队页');
       };
     });
-    bindBanApply(body, redraw);
   }

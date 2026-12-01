@@ -285,25 +285,7 @@
       const finalOpts = { runs: 32, seed: 9001, deadline, valid, pace: 'full' };
       const bestR = await nrEvalLeague(plan, best.team, finalOpts);
       const curR = curTeam.length && key(curTeam) !== key(best.team) ? await nrEvalLeague(plan, curTeam, finalOpts) : null;
-      let ban = null;
-      try {
-        const rooms = plan.course.map((st) => {
-          const v = st.variants[0];
-          const hm = btGymHpMul(1, v.foes.length);
-          return { ids: v.foes.map((x) => [x.id, x.level]), kind: 'gym', dmgMul: btFoeDmgMul('gym', 1), w: 1,
-            foes: v.foes.map((x) => btUnit({ id: x.id, level: x.level }, { foe: true, hpMult: hm })).filter(Boolean) };
-        });
-        const adv = await banAdvise(best.team, rooms, { yield: idle });
-        if (adv) {
-          const by = new Map(adv.sug.map((s) => [s.uid, s]));
-          const gate = { runs: 24, seed: 4242, deadline: performance.now() + 15000, valid, pace: 'full' };
-          const b0 = await nrEvalLeague(plan, best.team, gate);
-          const b1 = await nrEvalLeague(plan, best.team.map((m) => (by.has(String(m.uid)) ? { ...m, ban: by.get(String(m.uid)).ban } : m)), gate);
-          if (b0.clear != null && b1.clear != null) ban = { sug: adv.sug, before: b0.clear, after: b1.clear, better: b1.clear >= b0.clear + 0.04 };
-        }
-      } catch { /* 禁招建议失败不影响选队 */ }
       return {
-        ban,
         tier, region, team: best.team, best: bestR.error && !bestR.runs ? best.r : bestR, curTeam, cur: curR && !curR.error ? curR : curTeam.length && key(curTeam) === key(best.team) ? bestR : null,
         stages: plan.course.map((s) => ({ leader: s.leader, night: s.night, heal: s.heal })), tried: tested.size, ms: Math.round(performance.now() - t0),
       };

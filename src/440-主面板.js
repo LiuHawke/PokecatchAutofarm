@@ -106,32 +106,19 @@
       return;
     }
     const byUid = new Map((save.mons || []).map((m) => [String(m.uid), m]));
-    const useSet = new Set(tp.useUids);
     const curSet = new Set(tp.cur.uids);
-    const coreList = teamCoreInfo(save, teamPool(save, f.region));
-    const coreWhy = new Map(coreList.map((x) => [x.uid, x.why]));
-    const curTeam = new Set((save.team || []).map(String));
     const potT = teamPotFor(save);
     const monRow = (uid, cls) => {
       const m = byUid.get(uid);
       if (!m) return '';
       const pv = potT && potT.s[uid] != null
-        ? ` <span class="p-sub" title="单只${potT.to[uid] ? `进化成 ${TA_NAME[potT.to[uid] - 1] || ''}${potT.need && potT.need[uid] ? `（要用${potT.need[uid].join('、')}）` : ''}、` : ''}练到各间上限${potT.caps ? `（Lv.${potT.caps.join('/')}）` : ''}后打${esc(potT.tgt)}的平均得分，主力按它排。同一地区里不随徽章和禁招变">潜力 ${Math.round(potT.s[uid] * 100)}${potT.to[uid] ? '↑' : ''}</span>` : '';
-      const pin = prefs.pins.includes(uid), tr = prefs.trainee === uid;
-      const why = coreWhy.get(uid), off = (prefs.coreOff || []).includes(uid);
-      const coreBtn = curTeam.has(uid) && (why === '主力' || off)
-        ? `<button class="tm-ic ${why ? 'on' : ''}" data-core="${esc(uid)}" title="${why ? '主力核心：自动化不会换下。点一下取消' : '已取消主力核心：卡关补位时可以被换下。点一下恢复'}">⭐</button>` : '';
+        ? ` <span class="p-sub" title="单只${potT.to[uid] ? `进化成 ${TA_NAME[potT.to[uid] - 1] || ''}${potT.need && potT.need[uid] ? `（要用${potT.need[uid].join('、')}）` : ''}、` : ''}练到各间上限${potT.caps ? `（Lv.${potT.caps.join('/')}）` : ''}后打${esc(potT.tgt)}的平均得分，主力按它排。同一地区里不随徽章和禁招变">${potT.to[uid] ? '↑进化' : 'ⓘ'}</span>` : '';
       return `<div class="tm-mon ${cls}">${monImg(m.id)}
-        <div class="nm"><b>${esc(taMonName(m))}</b>${m.shiny ? '✨' : ''} <span class="p-sub">Lv.${m.level}</span>${pv}${why ? ` <span style="font-size:10px;color:#ffcb05;border:1px solid #ffcb0566;border-radius:4px;padding:0 3px">核心·${esc(why)}</span>` : ''}<div class="p-sub">${esc(typesCn(m.id))}</div></div>
-        ${coreBtn}
-        <button class="tm-ic ${pin ? 'on' : ''}" data-pin="${esc(uid)}" title="锁定：永远是核心，不在队里时推荐会把它带上">📌</button>
-        <button class="tm-ic ${tr ? 'on' : ''}" data-tr="${esc(uid)}" title="练级新人：固定在队里，喂糖优先">🎓</button></div>`;
+        <div class="nm"><b>${esc(taMonName(m))}</b>${m.shiny ? '✨' : ''} <span class="p-sub">Lv.${m.level}</span>${pv}<div class="p-sub">${esc(typesCn(m.id))}</div></div></div>`;
     };
     const fl = progState().fill;
     const fillNote = fl ? `<div class="pa-note info">卡关补位中：换下了 ${fl.out.map((u) => esc(monLabel(u))).join('、')}，换上 ${fl.in.map((u) => esc(monLabel(u))).join('、')}。打过这一关后自动换回。</div>` : '';
-    const curCol = tp.cur.uids.map((u) => monRow(u, tp.keep || useSet.has(u) ? '' : 'out')).join('') || '<div class="p-sub">队伍是空的</div>';
-    const bestCol = tp.keep ? '<div class="p-sub" style="padding:6px 2px">现队已经是模拟出来最好的阵容</div>'
-      : tp.best.uids.map((u) => monRow(u, curSet.has(u) ? '' : 'new')).join('');
+    const teamCol = tp.useUids.map((u) => monRow(u, curSet.has(u) ? '' : 'new')).join('') || '<div class="p-sub">队伍是空的</div>';
     const tone = tp.kind === 'wild' ? 'ok' : (tp.keep ? tp.cur : tp.best).clear >= 0.6 ? 'ok' : tp.needLv != null ? 'warn' : 'bad';
     const name = (id) => TA_NAME[id - 1] || `#${id}`;
     const threat = (res, r) => {
@@ -155,19 +142,8 @@
     const mvZh = (k) => TA_MVNAME[k] || k;
     const lo = nat && tp.native.loadout;
     const mvList = (ks) => ks.map((k) => esc(mvZh(k))).join('、');
-    const loadout = tp.kind === 'wild' ? ''
-      : !nat ? `<h4>禁招建议</h4><div class="p-sub">需要游戏内部接口（${esc(nsWhy() || '没接入')}），接上后这里会给出禁招建议和一键禁招</div>`
-      : !lo ? `<h4>禁招建议</h4><div class="p-sub">${busy ? '正在搜索…' : '后台只做了轻量计算，点上方「重新计算」后给出禁招建议'}</div>`
-      : lo.none ? `<h4>禁招建议</h4><div class="p-sub">对战模拟逐只试了各种禁法，都没有比现在的招式设置明显更好（提升不足 2%），不用改。</div>${S.banUndo ? banApplyButtons('team', []) : ''}`
-      : !lo.better
-      ? `<h4>禁招建议</h4><div class="p-sub">模拟搜索出的禁法用原版重放复核：${pct(lo.before)} → ${pct(lo.after)}，提升不到 4%，不用改</div>${S.banUndo ? banApplyButtons('team', []) : ''}`
-      : `<h4>禁招建议</h4>
-      <div class="pa-note ok">按建议改招式禁用后原版重放通关率 ${pct(lo.before)} → ${pct(lo.after)}，值得改。
-        可以一键让助手替您在游戏的招式抽屉里点（改完可撤销），也可以自己点开宝可梦 → 招式手动改。</div>
-      ${lo.sug.map((s) => `<div class="pa-row"><span>${esc(taMonName(s.m))} Lv.${s.m.level}</span>
-        <b class="p-sub" style="font-weight:400">${s.add.length ? `禁：${mvList(s.add)}` : ''}${s.add.length && s.enable.length ? '；' : ''}${s.enable.length ? `恢复：${mvList(s.enable)}` : ''}；攻击招留 ${mvList(s.keep)}</b></div>`).join('')}
-      ${banApplyButtons('team', lo.sug)}
-      <div class="p-sub">招式禁用对所有玩法生效。每只的禁法由对战模拟逐只搜索，再用游戏原版重放复核。</div>`;
+    const hintHtml = lo && lo.sug && lo.sug.length ? `<h4>禁招提示</h4><div class="p-sub">按规则给的建议，不会自动改；想用请在游戏里点开宝可梦 → 招式手动禁用。招式禁用对所有玩法生效。</div>${lo.sug.map((s) => `<div class="pa-row"><span>${esc(taMonName(s.m))} Lv.${s.m.level}</span><b class="p-sub" style="font-weight:400">${s.add.length ? `禁：${mvList(s.add)}` : ''}${s.add.length && s.enable.length ? '；' : ''}${s.enable.length ? `恢复：${mvList(s.enable)}` : ''}；攻击招留 ${mvList(s.keep)}</b></div>`).join('')}` : '';
+    const loadout = tp.kind === 'wild' ? '' : hintHtml;
     const whatIf = nat && tp.native.whatIf && tp.native.whatIf.length
       ? tp.native.whatIf.map((w) => uiRow(`全队再升 ${w.add} 级（原版重放）`, pct(w.clear), w.clear >= 0.6 ? '#4ade80' : undefined)).join('') : '';
     const mxMons = tp.useUids.map((u) => byUid.get(u)).filter(Boolean);
@@ -186,7 +162,7 @@
       <div class="pa-note ${tone}">${esc(tp.label)}：${esc(tp.verdict)}</div>
       ${tp.kind === 'wild' ? uiRow('胜率', `现队 ${pct(tp.cur.clear)}${tp.keep ? '' : ` → 推荐 ${pct(tp.best.clear)}`}`)
         : `${uiRow('通关率', `现队 ${pct(tp.cur.clear)}${tp.keep ? '' : ` → 推荐 ${pct(tp.best.clear)}`}`, (tp.keep ? tp.cur : tp.best).clear >= 0.6 ? '#4ade80' : undefined)}
-           ${whatIf}${uiRow(`全队升到 Lv.${tp.cap}（近似模型）`, pct(tp.atCap.clear))}${engineNote}`}
+           `}
       <div class="p-btns">
         ${tp.keep ? '' : '<button class="pa-btn pri" id="pcauto-tm-apply">一键换上推荐</button>'}
         <button class="pa-btn" id="pcauto-tm-undo" ${S.teamUndo ? '' : 'disabled'}>撤销上次换队</button>
@@ -194,8 +170,11 @@
         <button class="pa-btn" id="pcauto-tm-re" ${busy ? 'disabled' : ''}>重新计算</button>
       </div>
       ${trainee}${fillNote}
-      <div class="tm-cols" style="margin-top:8px"><div><h4>现在的队伍</h4>${curCol}</div><div><h4>${tp.keep ? '推荐' : '推荐（绿框 = 新换上）'}</h4>${bestCol}</div></div>
-      <div class="p-sub">标「核心」的不会被推荐或补位换下；推荐最多改 ${TEAM_MAX_SWAPS} 个位置，而且要比现队高出 ${Math.round(TEAM_STICKY * 100)} 分以上才会给出。⭐ 取消或恢复「主力」核心，📌 锁定，🎓 练级新人。主力按「潜力」排（练满、会进化的先进化后打本地区联盟的模拟得分，↑ 表示算的是进化后；同一地区里不随徽章变）。</div>
+      <h4>${tp.keep ? '推荐队伍（现队已是最优）' : '推荐队伍（绿框 = 新换上）'}</h4>${teamCol}
+      <h4>还没获得的推荐</h4>${(tp.missing || []).length ? tp.missing.map((x) => `<div class="pa-row"><span>${esc(name(x.id))} <span class="p-sub">${esc(typesCn(x.id))}</span></span><b class="p-sub" style="font-weight:400">练到 Lv.${tp.cap} 换下 ${esc(monLabel(x.out))}，通关率约 ${pct(x.clear)}（${x.gain >= 0 ? '+' : ''}${Math.round(x.gain * 100)} 分）</b></div>`).join('') + '<div class="p-sub">只看最终形态，按近似模型估算；能不能在本地区抓到请看图鉴。</div>' : '<div class="p-sub">本地区暂时没有补上提升明显的角色（读不到本地区出没数据时也不推荐）。</div>'}
+      <details style="margin-top:10px"><summary style="cursor:pointer">更多细节</summary>
+      ${whatIf}${uiRow(`全队升到 Lv.${tp.cap}（近似模型）`, pct(tp.atCap.clear))}${engineNote}
+      <div class="p-sub">推荐最多改 ${TEAM_MAX_SWAPS} 个位置，而且要比现队高出 ${Math.round(TEAM_STICKY * 100)} 分以上才会给出；现队里按潜力排前几名的主力不会被自动换下（悬停名字旁的 ⓘ 看潜力）。</div>
       ${roomRows ? `<h4>各间胜率</h4>${roomRows}` : ''}
       ${loadout}
       ${coverageSection(f)}
@@ -203,10 +182,8 @@
       ${matrix ? `<h4>单挑胜率（%）· 黄框 = 游戏自动换人会派出的那只</h4>${matrix}` : ''}
       ${evo}
       ${zoneSection(f)}
-      <div class="p-sub" style="margin-top:10px">${nat ? '通关率来自游戏原版战斗重放；单挑表、进化、练级新人仍用近似模型（1 对 1 车轮战，按属性克制自动换人）。' : '模拟按游戏规则：1 对 1 车轮战，新敌人出场时游戏按属性克制自动换人；含命中、暴击、状态招。每间之前在宝可梦中心回满，道中训练师未计入。'}冒险途中换人要到下一个宝可梦中心才生效。</div>`;
+      <div class="p-sub" style="margin-top:10px">${nat ? '通关率来自游戏原版战斗重放；单挑表、进化、练级新人仍用近似模型（1 对 1 车轮战，按属性克制自动换人）。' : '模拟按游戏规则：1 对 1 车轮战，新敌人出场时游戏按属性克制自动换人；含命中、暴击、状态招。每间之前在宝可梦中心回满，道中训练师未计入。'}冒险途中换人要到下一个宝可梦中心才生效。</div></details>`;
     bind();
-    $$('[data-pin]', body).forEach((b) => { b.onclick = () => { togglePin(b.dataset.pin); renderPanel(true); }; });
-    $$('[data-core]', body).forEach((b) => { b.onclick = () => { toggleCore(b.dataset.core); renderPanel(true); }; });
     $$('[data-tr]', body).forEach((b) => { b.onclick = () => { setTrainee(b.dataset.tr); renderPanel(true); }; });
     const ap = $('#pcauto-tm-apply', body);
     if (ap) ap.onclick = async () => {
@@ -232,7 +209,6 @@
     const zb = $('#pcauto-tm-zone', body);
     if (zb) zb.onclick = () => { teamPlanGet('zone', redraw, true); renderPanel(true); };
     bindElite(body, f, redraw);
-    bindBanApply(body, redraw);
   }
 
   /** 精英联盟：选阶级 → 整轮重放选队（约 20 秒，点了才算，只推荐不换队） */
@@ -258,9 +234,6 @@
         <div class="p-sub">${r.team.map((m) => `${esc(taMonName(m))} Lv.${m.level}${m.rank ? ` ◆${m.rank}` : ''}`).join('、')}</div>
         <table style="margin-top:4px"><tr><th>对手（🌙 有夜间阵容 · ✚ 会回血）</th><th>打到</th><th>胜率</th><th>主要威胁</th></tr>${row(r.best)}</table>
         <div class="p-btns"><button class="pa-btn" id="pcauto-el-mark">在 PC 里标出</button></div>
-        ${r.ban && r.ban.better ? `<div class="pa-note ok" style="margin-top:6px">禁招建议：整轮通关率 ${pct(r.ban.before)} → ${pct(r.ban.after)}（原版重放复核）</div>
-          ${r.ban.sug.map((s) => `<div class="pa-row"><span>${esc(taMonName(s.m))}</span><b class="p-sub" style="font-weight:400">${s.add.length ? `禁：${s.add.map((k) => esc(TA_MVNAME[k] || k)).join('、')}` : ''}${s.enable.length ? ` 恢复：${s.enable.map((k) => esc(TA_MVNAME[k] || k)).join('、')}` : ''}</b></div>`).join('')}
-          ${banApplyButtons('elite', r.ban.sug)}` : r.ban ? `<div class="p-sub">禁招：模拟搜出的禁法原版重放 ${pct(r.ban.before)} → ${pct(r.ban.after)}，不用改</div>` : ''}
         <div class="p-sub">精英联盟的队伍在游戏的联盟入口里选，这里只给推荐。</div>`;
     }
     return `<h4>精英联盟</h4><div class="pa-row"><span>${sel}</span>${btn}</div>${out}`;

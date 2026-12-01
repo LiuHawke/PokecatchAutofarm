@@ -21,7 +21,7 @@
   function teamPrefs() {
     if (!S.teamPrefs) {
       const p = safeParse(lsGet(TEAM_KEY), null) || safeParse(storeGet(TEAM_KEY, null), null) || {};
-      S.teamPrefs = { pins: Array.isArray(p.pins) ? p.pins.map(String) : [], trainee: p.trainee != null ? String(p.trainee) : null,
+      S.teamPrefs = { pins: [] /* 界面已去掉📌锁定入口，旧的锁定数据不再生效 */, trainee: p.trainee != null ? String(p.trainee) : null,
         coreOff: Array.isArray(p.coreOff) ? p.coreOff.map(String) : [], traineeAuto: !!p.traineeAuto,
         traineeNo: Array.isArray(p.traineeNo) ? p.traineeNo.map(String) : [], traineeAt: +p.traineeAt || 0 };
     }
@@ -489,17 +489,20 @@
     return ban.length ? { ban: [...new Set(ban)].sort(), keep: [...keepKeys] } : null;
   }
 
-  /** 推荐配招对现阵容的影响（原版重放）：只在通关率提升时给出 */
-  async function teamNativeLoadout(plans, tgt, mons) {
-    const adv = await banAdvise(mons, tgt.rooms, { yield: idle });
-    if (!adv) return { none: true, sug: [] };
-    const sug = adv.sug;
-    const by = new Map(sug.map((s) => [s.uid, s]));
-    const deadline = performance.now() + 15000;
-    const now0 = await teamNativeEval(plans, tgt, mons, 24, deadline);
-    const trial = await teamNativeEval(plans, tgt, mons.map((m) => (by.has(String(m.uid)) ? { ...m, _ban: by.get(String(m.uid)).ban } : m)), 24, deadline);
-    if (now0.error || trial.error) return null;
-    return { sug, before: now0.clear, after: trial.clear, better: trial.clear >= now0.clear + 0.04, model: { before: adv.before, after: adv.after } };
+  /** 推荐配招对现阵容的提示：只按规则（loadoutFor）给出建议，不跑模拟搜索、不做重放复核，几乎没有计算开销 */
+  function teamLoadoutHint(mons, tgt) {
+    const foeTypes = [];
+    for (const r of tgt.rooms) for (const [id] of r.ids || []) if (BT_DEX[id]) foeTypes.push(BT_DEX[id].types);
+    if (!foeTypes.length) return { none: true, sug: [] };
+    const sug = [];
+    for (const m of mons) {
+      const lo = loadoutFor(m, foeTypes, true);
+      if (!lo) continue;
+      const was = (m.ban || []).slice().sort();
+      if (was.join(',') === lo.ban.join(',')) continue;
+      sug.push({ uid: String(m.uid), m, ban: lo.ban, keep: lo.keep, add: lo.ban.filter((k) => !was.includes(k)), enable: was.filter((k) => !lo.ban.includes(k)) });
+    }
+    return sug.length ? { sug, rule: true } : { none: true, sug: [] };
   }
 
   /** 原生重放下「差多少」：全队 +5 / +10 级（不超过上限）后的通关率 */
@@ -681,6 +684,11 @@
         await idle();
       }
     }
+    // 未获得的角色：全部最终形态里没有的，练到上限换进推荐队后提升最大的几只（只提示）
+    let missing = [];
+    if (tgt.kind !== 'wild' && !bg) {
+      try { missing = await teamMissing(useMons, tgt, new Set([...Object.keys(save.dex || {}).map(Number), ...(save.mons || []).map((m) => m.id)]), cap, unit, new Set(fixed), teamRegionWild(f.region)); } catch { missing = []; }
+    }
     // 道具进化：对现队员估算进化后的变化
     const evo = bg ? [] : evoOptions([...useMons, ...search.pre.slice(0, 12).map((p) => p.m)], save.items || {});
     for (const e of evo) {
@@ -695,7 +703,7 @@
       await idle();
       native.whatIf = bg ? [] : await teamNativeWhatIf(native.plans, tgt, useMons, cap);
       await idle();
-      native.loadout = bg ? null : await teamNativeLoadout(native.plans, tgt, useMons);
+      native.loadout = teamLoadoutHint(useMons, tgt);   // 只给规则版提示，不再自动搜索
       if (trainee) {
         const trial = useMons.map((m) => (String(m.uid) === trainee.out ? trainee.m : m)).map((m) => ({ ...m, _lv: cap }));
         const r = await teamNativeEval(native.plans, tgt, trial, 16, performance.now() + 8000);
@@ -725,8 +733,91 @@
       key, label: tgt.label, kind: tgt.kind, at: now(), ch: save.adv.chapter | 0, keep, engine, native, model,
       rooms: tgt.rooms.map((r) => ({ name: r.name, short: r.short, ids: r.ids, champ: r.champ })),
       cur: { uids: curMons.map((m) => String(m.uid)), ...cur }, best: { uids: bestMons.map((m) => String(m.uid)), ...best },
-      useUids: useMons.map((m) => String(m.uid)), matrix, cap, atCap, capCmp, needLv, trainee, evo, fixed, verdict,
+      useUids: useMons.map((m) => String(m.uid)), matrix, cap, atCap, capCmp, needLv, trainee, evo, missing, fixed, verdict,
     };
+  }
+
+  /** 本地区各章野外能遇到的物种 id 集合（游戏 zonePool，沙盒里逐章读，只读）；拿不到接口返回 null */
+  function teamRegionWild(region) {
+    if (!nsOk()) return null;
+    const ns = NS(), G = ns.Game, A = ns.Adventure, save = G.S;
+    if (!save || !save.adv || G.inSandbox()) return null;
+    const cache = S.teamWild && S.teamWild.region === region ? S.teamWild : null;
+    if (cache) return cache.ids;
+    const ids = new Set();
+    const [a, b] = regionRange(region);
+    try {
+      const base = nrClone({ ...G.freshState(), ...pick(save, ['trainer', 'link', 'buffs', 'items']) });
+      const adv = nrClone(save.adv);
+      Object.assign(adv, { nodes: [], node: 0, battle: null, pending: null, event: null, zone: null, tower: null, league: null, loops: [], kept: {}, capture: { ...(adv.capture || {}), on: false } });
+      base.adv = adv;
+      G.sandbox(base, () => {
+        for (let ch = a; ch <= b; ch++) {
+          if (!CH[ch] || CH[ch].lg) continue;   // 联盟间没有野外
+          try {
+            adv.chapter = ch;
+            A.buildChapter(ch, true);
+            for (const node of adv.nodes || []) {
+              let pool;
+              try { pool = A.zonePool(node, ch); } catch { continue; }
+              for (const p of pool || []) if (p && p.id) ids.add(p.id);
+            }
+          } catch { /* 这章读不出来就跳过 */ }
+        }
+      });
+    } catch { return null; }
+    S.teamWild = { region, ids };
+    return ids;
+  }
+
+  /**
+   * 还没获得的角色里，谁换进队伍（练到上限）提升最大。只看最终形态（不会再进化的），
+   * 先按单只得分预筛 10 只，再逐个替换非核心位置比较。返回 [{ id, out, gain, clear }]，最多 3 只。
+   */
+  async function teamMissing(useMons, tgt, owned, cap, unit, fixedSet, wild) {
+    if (!wild || !wild.size) return [];   // 读不到本地区野外物种时不提示，免得推荐抓不到的角色
+    const G = nsOk() ? NS().Game : null;
+    const isFinal = (id) => {
+      if ((EVO[id] || []).length) return false;
+      try { if (G && typeof G.levelEvolutions === 'function' && (G.levelEvolutions({ id, level: 100 }) || []).length) return false; } catch { /* 忽略 */ }
+      return true;
+    };
+    const bst = (id) => (BASE[id] || []).reduce((a, v) => a + v, 0);
+    const mk = (id) => ({ id, uid: `miss${id}`, level: cap });
+    // 候选：本地区野外能遇到的物种及其进化后的最终形态（传说级不算，抓不到）
+    const cand = new Set();
+    for (const id of wild) {
+      let cur = id;
+      for (let i = 0; i < 3; i++) {
+        let evs = [];
+        try { evs = G && typeof G.levelEvolutions === 'function' ? (G.levelEvolutions({ id: cur, level: 100 }) || []).map((e) => [e.to, null]) : []; } catch { /* 忽略 */ }
+        evs = evs.concat(EVO[cur] || []);
+        const nx = evs.filter(([x]) => btKnown(x)).sort((a, b) => bst(b[0]) - bst(a[0]))[0];
+        if (!nx) break;
+        cur = nx[0];
+      }
+      if (btKnown(cur) && bst(cur) < 580) cand.add(cur);
+    }
+    const solo = [...cand].filter((id) => !owned.has(id) && isFinal(id))
+      .map((id) => ({ id, s: teamEval([unit(mk(id), cap)], tgt, 6, 5).score }))
+      .sort((a, b) => b.s - a.s).slice(0, 10);
+    await idle();
+    const base = teamAtLevel(useMons, tgt, cap, unit, 50);
+    const out = [];
+    for (const c of solo) {
+      let best = null;
+      for (let i = 0; i < useMons.length; i++) {
+        if (fixedSet.has(String(useMons[i].uid))) continue;
+        const trial = useMons.slice();
+        trial[i] = mk(c.id);
+        const r = teamAtLevel(trial, tgt, cap, unit, 50);
+        const gain = r.clear - base.clear + (r.score - base.score) * 0.2;
+        if (!best || gain > best.gain) best = { id: c.id, out: String(useMons[i].uid), gain, clear: r.clear };
+      }
+      if (best && best.gain > 0.01) out.push(best);
+      await idle();
+    }
+    return out.sort((a, b) => b.gain - a.gain).slice(0, 3);
   }
 
   const TEAM_BG_MIN = 15 * 60000;
