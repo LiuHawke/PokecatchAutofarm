@@ -762,7 +762,7 @@
             for (const node of adv.nodes || []) {
               let pool;
               try { pool = A.zonePool(node, ch); } catch { continue; }
-              for (const p of pool || []) if (p && p.id) ids.add(p.id);
+              for (const p of pool || []) if (p && p.id) ids.add(+p.id);
             }
           } catch { /* 这章读不出来就跳过 */ }
         }
@@ -788,15 +788,15 @@
     const mk = (id) => ({ id, uid: `miss${id}`, level: cap });
     // 候选：本地区野外能遇到的物种及其进化后的最终形态（传说级不算，抓不到）
     const cand = new Set();
-    for (const id of wild) {
-      let cur = id;
+    for (const rawId of wild) {
+      let cur = +rawId;
       for (let i = 0; i < 3; i++) {
         let evs = [];
         try { evs = G && typeof G.levelEvolutions === 'function' ? (G.levelEvolutions({ id: cur, level: 100 }) || []).map((e) => [e.to, null]) : []; } catch { /* 忽略 */ }
         evs = evs.concat(EVO[cur] || []);
         const nx = evs.filter(([x]) => btKnown(x)).sort((a, b) => bst(b[0]) - bst(a[0]))[0];
         if (!nx) break;
-        cur = nx[0];
+        cur = +nx[0];
       }
       if (btKnown(cur) && !LEGEND.has(cur)) cand.add(cur);
     }

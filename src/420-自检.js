@@ -136,8 +136,8 @@
     ok('规则', '等级上限（第1章20 / 第8章70 / 冠军100 / 通关100 / 城都无馆章62）', caps.join() === '20,70,100,100,62', caps.join(' / '));
     ok('规则', '升级经验公式（Lv.10 关都 = 630）', xpNeed(10, 'kanto') === 630, String(xpNeed(10, 'kanto')));
     ok('规则', '图鉴名字按国标编号排到合众（1..649，474 之后不再错位）',
-        TA_NAME.length === 649 && TA_NAME[492] === '阿尔宙斯' && TA_NAME[493] === '比克提尼' && TA_NAME[494] === '藤藤蛇' && TA_NAME[648] === '盖诺赛克特',
-        `${TA_NAME.length} 条 · 493 ${TA_NAME[492] || '—'} · 494 ${TA_NAME[493] || '—'} · 649 ${TA_NAME[648] || '—'}`);
+        TA_NAME.length === 649 && TA_NAME[492] === '阿尔宙斯' && TA_NAME[493] === '比克提尼' && TA_NAME[494] === '藤藤蛇' && TA_NAME[624] === '劈斩司令' && TA_NAME[648] === '盖诺赛克特',
+        `${TA_NAME.length} 条 · 493 ${TA_NAME[492] || '—'} · 625 ${TA_NAME[624] || '—'} · 649 ${TA_NAME[648] || '—'}`);
     if (save) {
       const f = facts(save);
       if (f && f.team.length) {
