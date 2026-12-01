@@ -11,6 +11,8 @@
   const TEAM_KEY = 'pcauto.team.v4';
   const EVO = (__DATA__.evo && __DATA__.evo.evo) || {};
   const EVO_ITEMS = (__DATA__.evo && __DATA__.evo.items) || {};
+  /** 传说 / 幻兽（来自游戏的 legendary / mythical 标记）：野外抓不到，不出现在「还没获得的推荐」里 */
+  const LEGEND = new Set((__DATA__.legend && __DATA__.legend.ids) || []);
   function taMonName(mon) {
     return TA_NAME[mon.id - 1] || `#${mon.id}`;
   }
@@ -796,7 +798,7 @@
         if (!nx) break;
         cur = nx[0];
       }
-      if (btKnown(cur) && bst(cur) < 580) cand.add(cur);
+      if (btKnown(cur) && !LEGEND.has(cur)) cand.add(cur);
     }
     const solo = [...cand].filter((id) => !owned.has(id) && isFinal(id))
       .map((id) => ({ id, s: teamEval([unit(mk(id), cap)], tgt, 6, 5).score }))
