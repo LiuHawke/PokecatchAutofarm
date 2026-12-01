@@ -283,7 +283,7 @@
     const f = facts(save);
     if (!f) { body.innerHTML = '<div class="p-sub">还没读到存档</div>'; return; }
     const modes = modeStatus(save, f);
-    const color = { '进行中': '#60a5fa', '可玩': '#4ade80', '临近截止': '#fbbf24', '今日已打': '#6b7488', '今日已派完': '#6b7488', '未解锁': '#4b5263' };
+    const color = { '进行中': '#60a5fa', '可玩': '#4ade80', '临近截止': '#fbbf24', '今日已打': '#6b7488', '今日已派完': '#6b7488', '本期已结束': '#6b7488', '未开始': '#4b5263', '未解锁': '#4b5263' };
     const pen = save.pension || {};
     const eggs = (pen.eggs || []).filter(Boolean);
     const penMons = (pen.mons || []).filter(Boolean).map((p) => p.mon || p);

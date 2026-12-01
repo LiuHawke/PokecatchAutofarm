@@ -37,7 +37,10 @@
     tower: '需要打赢丰缘联盟', wboss: '需要打赢神奥联盟', bloc: '需要打赢合众联盟',
   };
   /** 状态排序：能做的排前面 */
-  const MODE_RANK = { '进行中': 0, '临近截止': 1, '可玩': 2, '今日已打': 3, '本周已打': 3, '今日已派完': 3, '未解锁': 9 };
+  const MODE_RANK = { '进行中': 0, '临近截止': 1, '可玩': 2, '今日已打': 3, '本周已打': 3, '今日已派完': 3, '本期已结束': 4, '未开始': 8, '未解锁': 9 };
+
+  /** 只取日期部分，用来比「今天」；游戏里的 played / day 都是 YYYY-MM-DD */
+  const dkey = (v) => (v == null ? '' : String(v).slice(0, 10));
 
   const modCall = (mod, fn, ...a) => {
     try { return mod && typeof mod[fn] === 'function' ? mod[fn](...a) : undefined; } catch { return undefined; }
@@ -73,14 +76,13 @@
         if (key === 'candy' || key === 'bloc') {
           const why = modCall(mod, 'why');
           const best = key === 'candy' ? +modCall(mod, 'best') || 0 : 0;
+          const dk = modCall(mod, 'dayKey');
+          const played = (save[key] || {}).played;
           if (why === 'running' || (key === 'candy' && run && run.kind === 'candy')) state = '进行中';
-          else if (why === 'played') state = '今日已打';
-          else if (why === undefined) {
-            const b = save[key] || {};
-            if (b.played && String(b.played).slice(0, 10) === parisDay()) state = '今日已打';
-          }
+          // 服务器的「今天」没加载出来时 why() 只会给 day，这里按存档里记的日期兜底
+          else if (why === 'played' || (dk && played && dkey(played) === dkey(dk))) state = '今日已打';
           hint = [best ? `最高第 ${best} 层` : '',
-            why === 'day' ? '今天的关卡还没从服务器拿到（要登录）' : why === 'team' ? '没有能上场的宝可梦' : '',
+            why === 'day' ? '今天的关卡还没从服务器拿到（要登录）；状态先按存档判断' : why === 'team' ? '没有能上场的宝可梦' : '',
             state === '今日已打' ? `${day} 后刷新` : ''].filter(Boolean).join('，');
         } else if (key === 'tower') {
           // 直接读存档（游戏的 run() / best() 会顺手清理过期记录）
@@ -113,8 +115,20 @@
             hint = r.last ? `上次 ${String(r.last).slice(0, 10)}` : '';
           }
         } else if (key === 'wboss') {
+          // 世界首领的 state() 直接给阶段：shield = 本期可打，calm = 本期已倒下，soon = 还没开始
+          const st2 = modCall(mod, 'state');
+          const phase = st2 && st2.phase;
           const left = modCall(mod, 'left');
-          hint = typeof left === 'number' && left > 0 ? `本期今天还能打 ${left} 次` : '现在不在可出击阶段（每期从周五 18:00 巴黎时间开始）';
+          if (phase === 'shield') {
+            if (typeof left === 'number' && left <= 0) { state = '今日已打'; hint = '今天的次数用完了，明天再来（本期还能打）'; }
+            else { state = '进行中'; hint = typeof left === 'number' ? `本期今天还能打 ${left} 次` : '现在可以打（读不到剩余次数）'; }
+          } else if (phase === 'calm') {
+            state = '本期已结束'; hint = '本期首领已经被打倒，等下一期';
+          } else if (phase === 'soon') {
+            state = '未开始'; hint = '每期从周五 18:00（巴黎时间）开始';
+          } else {
+            hint = typeof left === 'number' && left > 0 ? `本期今天还能打 ${left} 次` : '现在不在可出击阶段（每期从周五 18:00 巴黎时间开始）';
+          }
         }
       }
       out.push({ key, zh: g.zh, cycle: g.cycle, open, state, hint });
