@@ -12,8 +12,12 @@
       box = document.createElement('div');
       box.id = 'pcauto-panel';
       box.innerHTML = `<div class="p-box">
-        <div class="p-top"><b style="font-size:15px">挂机助手</b><span class="p-sub">v${VERSION} · 设置自动保存</span>
-          <span style="flex:1"></span><button class="pa-btn" id="pcauto-p-x">关闭</button></div>
+        <div class="p-top">
+          <div class="p-title"><b>挂机助手</b><span class="p-ver">v${VERSION}</span></div>
+          <span style="flex:1"></span>
+          <span class="p-sub">设置自动保存</span>
+          <button class="p-x" id="pcauto-p-x" title="关闭面板">✕</button>
+        </div>
         <div class="p-tabs">${PANEL_TABS.map(([k, t]) => `<button class="p-tab" data-tab="${k}">${t}</button>`).join('')}</div>
         <div class="p-body" id="pcauto-p-body"></div></div>`;
       document.documentElement.appendChild(box);
@@ -54,24 +58,38 @@
     const wantTxt = Object.entries(want).map(([k, n]) => `${(CANDIES.find((c) => c.key === k) || {}).zh || k} ×${n}`).join('、');
     body.innerHTML = `
       ${alertsHtml()}
-      <h4>主线</h4>
-      ${uiRow('当前', `${esc(f.regionZh)} 第 ${f.ch + 1} 章 · ${esc(f.cur.n || '')}`)}
-      ${uiRow('推进到', `第 ${f.unlocked + 1} 章${f.loops.length ? ` · 循环 ${f.loops.map(loopName).join('、')}` : ''}`)}
-      ${uiRow('等级上限', `Lv.${f.cap}（全队${f.atCap ? '已到上限' : `最低 Lv.${f.teamMin}`}）`, f.atCap ? '#ffcb05' : undefined)}
-      ${g ? uiRow('下一个馆主', `${esc(g.l)} · ${cn(g.t)}系 · 王牌 Lv.${g.ace}`) : ''}
-      ${g ? uiRow('推荐属性', `打：${cn(g.ct)}　抗：${cn(g.rt)}`) : ''}
-      <div class="pa-note ${planTone(plan)}">${esc(plan.why)}${plan.key === 'hold' ? '<div class="p-btns"><button class="pa-btn" id="pcauto-p-unhold">不是我换的，恢复自动推进</button></div>' : ''}</div>
-      <h4>经验糖</h4>
-      ${uiRow('全队离上限还差', `${fmt(f.xpDemand)} 经验 · 手上糖约 ${fmt(f.candyOwnedXp)}`)}
-      ${candy.length ? `<div class="p-sub">喂糖方案：${candy.map((p) => `${esc(p.name)} ${p.list.length} 颗`).join('、')}</div>` : '<div class="p-sub">现在没有可以不溢出地喂进去的糖</div>'}
-      ${wantTxt ? `<div class="p-sub">还缺：${esc(wantTxt)}${S.cfg.autoShop ? '（全托管会自动按需买）' : ''}</div>` : ''}
-      <h4>收益</h4>
-      ${uiRow('捕获 /时', `${fmt(S.rate.catch)}${S.avg.catch ? `（均 ${fmt(S.avg.catch)}）` : ''}`)}
-      ${uiRow('战斗 /时', `${fmt(S.rate.battle)}`)}
-      ${uiRow('金钱 /时', `₽ ${fmt(S.rate.money)} · 现有 ₽ ${fmt(f.money)}`)}
-      ${uiRow('本次运行', `${((now() - S.bootAt) / 60000).toFixed(0)} 分钟 · 闪光 ${S.shinySession} · 失败 ${S.deaths ?? 0}`)}
+      <div class="p-hero">
+        <div class="p-hero-k">主线</div>
+        <div class="p-hero-v">${esc(f.regionZh)} · 第 ${f.ch + 1} 章</div>
+        <div class="p-hero-s">${esc(f.cur.n || '')}${f.loops.length ? ` · 循环 ${esc(f.loops.map(loopName).join('、'))}` : ''} · 上限 Lv.${f.cap}</div>
+        <div class="pa-note ${planTone(plan)}">${esc(plan.why)}${plan.key === 'hold' ? '<div class="p-btns"><button class="pa-btn" id="pcauto-p-unhold">不是我换的，恢复自动推进</button></div>' : ''}</div>
+      </div>
+      <div class="p-grid">
+        <div class="p-stat"><span>推进到</span><b>第 ${f.unlocked + 1} 章</b><small>已解锁 ${f.unlocked + 1} 章</small></div>
+        <div class="p-stat"><span>全队等级</span><b style="${f.atCap ? 'color:var(--pc-acc)' : ''}">Lv.${f.atCap ? f.cap : f.teamMin} <small style="display:inline;color:var(--pc-t3)">/ ${f.cap}</small></b><small>${f.atCap ? '已到上限' : '最低那只'}</small></div>
+        <div class="p-stat"><span>捕获 / 小时</span><b>${fmt(S.rate.catch)}</b><small>${S.avg.catch ? `平均 ${fmt(S.avg.catch)}` : '本次运行'}</small></div>
+        <div class="p-stat"><span>金钱 / 小时</span><b>₽ ${fmt(S.rate.money)}</b><small>现有 ₽ ${fmt(f.money)}</small></div>
+      </div>
+      ${g ? `<div class="p-card">
+        <h4>下一个馆主</h4>
+        ${uiRow('馆主', `${esc(g.l)} · ${cn(g.t)}系 · 王牌 Lv.${g.ace}`)}
+        ${uiRow('打 / 抗', `${esc(cn(g.ct))} / ${esc(cn(g.rt))}`)}
+      </div>` : ''}
+      <div class="p-card">
+        <h4>经验糖</h4>
+        ${uiRow('全队离上限还差', `${fmt(f.xpDemand)} 经验`)}
+        ${uiRow('手上糖约', `${fmt(f.candyOwnedXp)} 经验`)}
+        ${candy.length ? `<div class="p-sub" style="margin-top:4px">喂糖方案：${candy.map((p) => `${esc(p.name)} ${p.list.length} 颗`).join('、')}</div>` : '<div class="p-sub" style="margin-top:4px">现在没有可以不溢出地喂进去的糖</div>'}
+        ${wantTxt ? `<div class="p-sub">还缺：${esc(wantTxt)}${S.cfg.autoShop ? '（全托管会自动按需买）' : ''}</div>` : ''}
+      </div>
+      <div class="p-card">
+        <h4>本次运行</h4>
+        ${uiRow('时长', `${((now() - S.bootAt) / 60000).toFixed(0)} 分钟`)}
+        ${uiRow('战斗 / 闪光', `${fmt(S.rate.battle)} 次/时 · ${S.shinySession || 0} ✨`)}
+        ${uiRow('失败', `${S.deaths ?? 0} 次`)}
+      </div>
       <div class="p-btns">
-        <button class="pa-btn acc" id="pcauto-p-feed">按上限精确喂糖</button>
+        <button class="pa-btn pri" id="pcauto-p-feed">按上限精确喂糖</button>
         <button class="pa-btn" id="pcauto-p-bak">立即备份存档</button>
         <button class="pa-btn" id="pcauto-p-diag">自检与诊断</button>
       </div>`;
@@ -170,11 +188,12 @@
         <button class="pa-btn" id="pcauto-tm-re" ${busy ? 'disabled' : ''}>重新计算</button>
       </div>
       ${trainee}${fillNote}
+      ${S.cfg.allowAutoTeam ? '' : '<div class="pa-note info">自动改队是关着的：这里只给推荐，换不换由您点。想让助手自己换队（培养新人 / 卡关补位），先打开这个。<div class="p-btns"><button class="pa-btn acc" id="pcauto-tm-allow">允许自动改队</button></div></div>'}
       <h4>${tp.keep ? '推荐队伍（现队已是最优）' : '推荐队伍（绿框 = 新换上）'}</h4>${teamCol}
       <h4>还没获得的推荐</h4>${(tp.missing || []).length ? tp.missing.map((x) => `<div class="pa-row"><span>${esc(name(x.id))} <span class="p-sub">${esc(typesCn(x.id))}</span></span><b class="p-sub" style="font-weight:400">练到 Lv.${tp.cap} 换下 ${esc(monLabel(x.out))}，通关率约 ${pct(x.clear)}（${x.gain >= 0 ? '+' : ''}${Math.round(x.gain * 100)} 分）</b></div>`).join('') + '<div class="p-sub">只看最终形态，按近似模型估算；能不能在本地区抓到请看图鉴。</div>' : '<div class="p-sub">本地区暂时没有补上提升明显的角色（读不到本地区出没数据时也不推荐）。</div>'}
       <details style="margin-top:10px"><summary style="cursor:pointer">更多细节</summary>
       ${whatIf}${uiRow(`全队升到 Lv.${tp.cap}（近似模型）`, pct(tp.atCap.clear))}${engineNote}
-      <div class="p-sub">推荐最多改 ${TEAM_MAX_SWAPS} 个位置，而且要比现队高出 ${Math.round(TEAM_STICKY * 100)} 分以上才会给出；现队里按潜力排前几名的主力不会被自动换下（悬停名字旁的 ⓘ 看潜力）。</div>
+      <div class="p-sub">推荐最多改 ${TEAM_MAX_SWAPS} 个位置；要换队得在统计上确实更好（通关率差超过 2 个标准误才算，32 次样本里多赢 1 场不算），所以同一套阵容算多少次都是同一队。现队里按潜力排前几名的主力不会被换下（悬停名字旁的 ⓘ 看潜力）。</div>
       ${roomRows ? `<h4>各间胜率</h4>${roomRows}` : ''}
       ${loadout}
       ${coverageSection(f)}
@@ -201,6 +220,8 @@
       renderPanel(true);
     };
     $('#pcauto-tm-undo', body).onclick = async () => { const r = await undoTeam(); if (!r.ok) log('warn', r.msg); renderPanel(true); };
+    const al = $('#pcauto-tm-allow', body);
+    if (al) al.onclick = () => { S.cfg.allowAutoTeam = true; writeCfg(S.cfg); log('info', '已允许自动改队（培养新人 / 卡关补位会执行）'); renderPanel(true); };
     $('#pcauto-tm-mark', body).onclick = () => {
       const n = teamHighlight(tp.useUids);
       log('info', n ? `已在格子上标出推荐的 ${n} 只（黄色序号）` : '当前界面没有可标记的格子：先打开游戏的「队伍」页');
@@ -357,7 +378,7 @@
         ${LOG_CATS.filter(([k]) => k !== 'error' && k !== 'game').map(([k, t]) => chip(k, t, counts[k] || 0)).join('')}
       </div>
       <div style="display:flex;gap:6px;margin-top:6px">
-        <input id="pcauto-lg-q" placeholder="搜索日志内容" value="${esc(logView.q)}" style="flex:1;min-width:0;background:#0c0e14;border:1px solid #2c3346;border-radius:7px;color:#e8ecf4;padding:4px 8px">
+        <input id="pcauto-lg-q" class="p-input" placeholder="搜索日志内容" value="${esc(logView.q)}">
         <button class="pa-btn" id="pcauto-lg-copy">复制全部</button>
         <button class="pa-btn" id="pcauto-lg-clear">清空</button>
       </div>
@@ -430,6 +451,7 @@
         ${num('shopUnitMax', '单笔超过多少 ₽ 不自动买', 1000, 100000000, 1000)}`)}
       ${grp('队伍', `
         <div class="p-sub" style="padding:2px 0 4px">平时不按模拟整队重排。核心队员（锁定、练级新人、现队里「潜力」前 4 名）永远不会被自动换下。潜力 = 单只练满（会进化的先进化）后打本地区联盟的模拟得分，所以前期等级高但不强的不会一直占着主力。</div>
+        ${chk('allowAutoTeam', '允许自动改队（总开关，默认关）：关着时下面两种换队都不执行，只在配队页给推荐，换不换由您点')}
         ${chk('autoTrainee', '培养新人：PC 里有练满后明显比队里最弱的非核心队员强的，自动换上来当练级新人（喂糖优先，一次一只，练到上限后转为主力）')}
         ${chk('autoTeamProtect', '异色 / 传说级（种族值 ≥ 580）也算核心，不会被自动换下')}
         ${chk('battleCounter', '战斗中自动换克制：场上这只明显打不过当前对手时，点替补的头像换上更合适的（实验）')}

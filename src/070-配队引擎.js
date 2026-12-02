@@ -53,8 +53,26 @@
   const TEAM_CORE_TOP = 4;
   /** 推荐和卡关补位最多改动的非核心位置数 */
   const TEAM_MAX_SWAPS = 2;
-  /** 新推荐要比旧推荐（或现队）高出这么多分才替换，免得每次重算都变 */
-  const TEAM_STICKY = 0.05;
+  /*
+   * 以前是「新推荐比旧的高出 5 个百分点才换」，但 32 次重放里赢 1 场就是 3 个百分点，
+   * 5 分大约等于 1 个标准差，运气一动就翻盘。现在改成两比例 z 检验：差得超过 2 个标准误才换。
+   */
+  const SIG_Z = 1.96;
+
+  /**
+   * a 是不是在统计上确实比 b 强（通关率的两比例 z 检验，95%）。
+   * 32 次样本里多赢 1 场（3 个百分点）z≈0.47，明显不算；多赢 4 场 z≈2.1 才算。
+   * 样本数缺失时退回分数差 2 分。
+   */
+  function sigBetter(a, b) {
+    const na = ((a && a.runs) | 0), nb = ((b && b.runs) | 0);
+    if (!na || !nb) return ((a && a.score) || 0) > ((b && b.score) || 0) + 0.02;
+    const p1 = a.clear || 0, p2 = b.clear || 0;
+    if (p1 <= p2) return false;
+    const p = (p1 * na + p2 * nb) / (na + nb);
+    const se = Math.sqrt(Math.max(1e-9, p * (1 - p)) * (1 / na + 1 / nb));
+    return (p1 - p2) / se > SIG_Z;
+  }
 
   /**
    * 核心队员（永远不会被自动换下）：锁定 + 练级新人 + 开了保护时的现役异色/传说
@@ -283,7 +301,7 @@
       sum += r.w * s; wsum += r.w;
       clear *= res.win; wwin += r.w * res.win;
     }
-    return { score: sum / (wsum || 1), clear: tgt.kind === 'wild' ? wwin / (wsum || 1) : clear, rooms };
+    return { score: sum / (wsum || 1), clear: tgt.kind === 'wild' ? wwin / (wsum || 1) : clear, rooms, runs };
   }
 
   const idle = () => new Promise((r) => setTimeout(r, 0));
@@ -442,7 +460,8 @@
     }
     finals.sort((a, b) => b.r.score - a.r.score);
     let top = finals[0];
-    if (prevC && top !== prevC && top !== curC && top.r.score < prevC.r.score + TEAM_STICKY) top = prevC;
+    // 上一次的推荐没被「统计上更好」的队伍打败就沿用；现队本来就是第一时不动
+    if (prevC && top !== prevC && top !== curC && !sigBetter(top.r, prevC.r)) top = prevC;
     return { plans, top, cur: curC || null, tried: cands.length, ms: Math.round(performance.now() - t0) };
   }
 
@@ -582,7 +601,7 @@
     const mons = [...(save.mons || []).filter((m) => m && team.has(String(m.uid))), ...top].map((m) => `${m.uid}:${m.id}:${lv(m)}${ban(m)}`).join(',');
     const zone = key === 'zone' ? taEnemyPool().map((e) => e.id + ':' + e.level).join(',') : '';
     let h = 0;
-    const s = `${key}|${save.adv && save.adv.unlocked}|${[...team].sort().join(',')}|${p.pins.join(',')}|${p.trainee}|${zone}|${mons}`;
+    const s = `${key}|${save.adv && save.adv.unlocked}|${(save.trainer && (save.trainer.id || save.trainer.since)) || ''}|${[...team].sort().join(',')}|${p.pins.join(',')}|${p.trainee}|${zone}|${mons}`;
     for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
     return h;
   }
@@ -619,11 +638,11 @@
     const setKey = (l) => l.map((m) => String(m.uid)).sort().join(',');
     if (prevMons && setKey(prevMons) !== setKey(bestMons)) {
       const prev = teamEval(U(prevMons), tgt, bg ? 80 : 200, 29);
-      if (best.score < prev.score + TEAM_STICKY) { bestMons = prevMons; best = prev; }
+      if (!sigBetter(best, prev)) { bestMons = prevMons; best = prev; }
     }
     const model = { cur: cur.clear, best: best.clear };
-    // 推荐要比现队高出 5 分才算值得换
-    let keep = best.score <= cur.score + TEAM_STICKY && curMons.length >= Math.min(6, pool.length);
+    // 现队只要不比新推荐「显著差」就不动它
+    let keep = !sigBetter(best, cur) && curMons.length >= Math.min(6, pool.length);
     let useMons = keep ? curMons : bestMons;
     let engine = 'model', native = null;
     if (tgt.kind === 'gym' && nsOk()) {
@@ -636,7 +655,7 @@
               lostTo: tgt.rooms[i].ids.map(([id]) => x.lostTo[id] || 0) };
           });
           const nCur = np.cur, nTop = np.top;
-          keep = !!nCur && (nTop === nCur || nTop.r.score <= nCur.r.score + TEAM_STICKY) && curMons.length >= Math.min(6, pool.length);
+          keep = !!nCur && (nTop === nCur || !sigBetter(nTop.r, nCur.r)) && curMons.length >= Math.min(6, pool.length);
           const bestPick = keep ? nCur : nTop;
           useMons = bestPick.mons;
           bestMons = nTop.mons;
@@ -822,35 +841,73 @@
     return out.sort((a, b) => b.gain - a.gain).slice(0, 3);
   }
 
-  const TEAM_BG_MIN = 15 * 60000;
+  /* ---------- 配队结果的持久化 ---------- */
+
+  /*
+   * 只按「签名」失效：签名里的东西（队伍、等级档、禁招、地区、目标）没变，就一直沿用上次的结果，
+   * 不再按时间重算。以前 20 分钟到点就重算，重算又带随机样本，等于每 20 分钟重新抽一次签。
+   * 结果存进扩展存储，刷新页面也接着用，3 天后才强制重算一次。
+   */
+  const TEAM_PLAN_STORE = 'pcauto.teamplan.v1';
+  const TEAM_PLAN_TTL = 3 * 24 * 60 * 60 * 1000;
+  const TEAM_PLAN_SAVE_MS = 2000;
+  let teamPlanSaveTimer = 0;
+  let teamPlanLoaded = false;
+
+  /** 懒加载：本模块在 S / now 定义之前就执行了，不能放在文件顶层读 */
+  function loadTeamPlans() {
+    if (teamPlanLoaded) return;
+    teamPlanLoaded = true;
+    const d = storeGet(TEAM_PLAN_STORE, null);
+    if (!d || !d.plans || !d.sig) return;
+    if (!d.at || now() - d.at > TEAM_PLAN_TTL) return;
+    if (S.teamPlans && Object.keys(S.teamPlans).length) return;
+    S.teamPlans = d.plans;
+    S.teamPlanSig = d.sig;
+  }
+
+  function saveTeamPlans(soon) {
+    if (teamPlanSaveTimer) return;
+    teamPlanSaveTimer = setTimeout(() => {
+      teamPlanSaveTimer = 0;
+      try {
+        const plans = {};
+        for (const [k, v] of Object.entries(S.teamPlans || {})) {
+          if (!v || v.error || !v.at || now() - v.at > TEAM_PLAN_TTL) continue;
+          plans[k] = v;
+        }
+        if (!Object.keys(plans).length) return;
+        storeSet(TEAM_PLAN_STORE, { at: now(), sig: S.teamPlanSig || {}, plans });
+      } catch { /* 存不下就算了，下次还会算 */ }
+    }, soon ? 300 : TEAM_PLAN_SAVE_MS);
+  }
 
   /**
    * 读缓存；需要时在后台重算，算完回调 onDone。
-   * tier = 'bg'（主线推进 / 自动换队）：轻量计算，距上次结果不到 15 分钟就沿用，哪怕存档变了；
-   * tier = 'full'（配队页）：完整计算，存档变了、或手上只有轻量结果时重算。
+   * 只有签名变了（或超过 3 天）才重算，tier 只影响重算时的样本量，不参与失效判断。
    */
   function teamPlanGet(key, onDone, force = false, tier = 'full') {
     S.teamPlans = S.teamPlans || {};
     S.teamPlanSig = S.teamPlanSig || {};
     S.teamWait = S.teamWait || {};
+    loadTeamPlans();
     const save = S.save;
     if (!save) return null;
     const sig = teamSig(save, key);
     const have = S.teamPlans[key];
     const busy = !!S.teamWait[key];
-    const age = have ? now() - have.at : Infinity;
+    const age = have && have.at ? now() - have.at : Infinity;
     const changed = S.teamPlanSig[key] !== sig;
-    const stale = force || !have || (tier === 'bg' ? age > TEAM_BG_MIN && (changed || age > 60 * 60000)
-      : changed || age > 20 * 60000 || (have.tier === 'bg' && !have.error));
+    const stale = force || !have || changed || age > TEAM_PLAN_TTL;
     if (onDone && (busy || stale)) (S.teamWait[key] = S.teamWait[key] || []).push(onDone);
     if (stale && !busy) {
       S.teamWait[key] = S.teamWait[key] || [];
-      const why = force ? '手动' : !have ? '首次' : changed ? '存档变了' : have.tier === 'bg' && tier === 'full' ? '补完整' : '过期';
+      const why = force ? '手动' : !have ? '首次' : changed ? '存档变了' : '过期(3天)';
       PERF.plan.why[why] = (PERF.plan.why[why] || 0) + 1;
       S.teamPlanSig[key] = sig;
       const t0 = performance.now();
       const teamAt = (save.team || []).slice().sort().join(',');
-      teamPlanCompute(key, tier).then((r) => { r.tier = tier; S.teamPlans[key] = r; })
+      teamPlanCompute(key, tier).then((r) => { r.tier = tier; S.teamPlans[key] = r; if (!r.error) saveTeamPlans(); })
         .finally(() => {
           perfAdd(PERF.plan, performance.now() - t0);
           // 算的过程中换了队：结果对应的是旧队，下次调用时重算

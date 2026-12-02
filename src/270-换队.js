@@ -112,7 +112,7 @@
    */
   const TRAINEE_GAIN = 0.08;
   async function traineeTick() {
-    if (!S.cfg.autoTrainee || !S.save) return;
+    if (!S.cfg.allowAutoTeam || !S.cfg.autoTrainee || !S.save) return;
     const save = S.save;
     const f = facts(save);
     if (!f || !f.team.length) return;

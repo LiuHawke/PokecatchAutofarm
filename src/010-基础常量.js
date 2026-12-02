@@ -105,6 +105,7 @@
     counterSwap: false,      // 卡道馆且全队到上限时，按馆主属性换克制队
     stuckDeaths: 4,          // 全队到上限后，在馆主前再输几次算「卡住」
     // 自动化（会改阵容 / 花钱的默认关）
+    allowAutoTeam: false,     // 「允许自动改队」总闸：关着时下面两种换队都不执行，只给推荐
     autoFeed: true,          // 定时自动喂经验糖（按离上限的经验精确喂，不溢出）
     autoFeedMin: 15,
     autoTeamProtect: true,   // 异色与传说（种族值 ≥ 580）算作核心，不会被自动换下
@@ -133,7 +134,7 @@
   };
   const PRESETS = {
     push: {
-      label: '推关', desc: '自动去最新章、清掉会把人拉回旧章的循环；全队到上限还连输时，只补 1～2 个克制位（核心不动），过关后换回；PC 里有练满后更强的就换一只上来练；按需买糖',
+      label: '推关', desc: '自动去最新章、清掉会把人拉回旧章的循环；全队到上限还连输时，只补 1～2 个克制位（核心不动），过关后换回；PC 里有练满后更强的就换一只上来练；按需买糖。换队要先打开「允许自动改队」',
       cfg: { ...MODE_BASE, progress: true, counterSwap: true, battleCounter: true, autoTrainee: true, autoShop: true, autoDeposit: true,
         berryFamilies: { shiny: false, dex: false, rare: false, capture: false, xp: true, money: true, roam: false } },
     },

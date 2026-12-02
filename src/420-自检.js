@@ -150,7 +150,7 @@
     const pf = (o) => ({ special: '', loops: [], regionDoneNext: false, ch: 7, unlocked: 7, gymCh: 7, gym: CH[7].g, atCap: false,
       team: [{ lv: 60, cap: 70 }], cap: 70, xpDemand: 1000, deathsHere: 0, regionZh: '关都', inLeague: false, leagueDeaths: 0, ...o });
     const lg = (o) => pf({ ch: 9, unlocked: 12, gymCh: 12, gym: CH[12].g, inLeague: true, cap: 93, team: [{ lv: 90, cap: 93 }], ...o });
-    const cfgP = { progress: true, counterSwap: true, stuckDeaths: 4 };
+    const cfgP = { progress: true, counterSwap: true, allowAutoTeam: true, stuckDeaths: 4 };
     const st0 = { capBase: {}, counter: {}, told: {} };
     const cases = [
       ['循环陷阱 → 关循环', pf({ ch: 6, loops: [6, 7] }), st0, 'clearLoops'],
@@ -178,6 +178,17 @@
       const got = planProgress(fx, st, cfgP, tpx || null).key;
       ok('规则', `主线策略：${name}`, got === want, got === want ? '' : `期望 ${want}，实际 ${got}`);
     }
+    const offGot = planProgress(pf({ atCap: true, deathsHere: 14 }), { ...st0, capBase: { 7: 10 } }, { ...cfgP, allowAutoTeam: false }).key;
+    ok('规则', '主线策略：关闭「允许自动改队」后不再补位', offGot === 'stuck', `实际 ${offGot}`);
+    ok('规则', '自动改队默认关闭', DEFAULTS.allowAutoTeam === false, String(DEFAULTS.allowAutoTeam));
+    /* ---- 配队稳定性（1.3） ---- */
+    const r32 = (wins) => ({ clear: wins / 32, runs: 32 });
+    ok('规则', '换队门槛：32 次里多赢 1 场不算更好',
+        !sigBetter(r32(30), r32(29)) && !sigBetter(r32(20), r32(19)),
+        `30/32 vs 29/32 → ${sigBetter(r32(30), r32(29))}`);
+    ok('规则', '换队门槛：全胜 vs 28/32 算更好', sigBetter(r32(32), r32(28)), `32/32 vs 28/32 → ${sigBetter(r32(32), r32(28))}`);
+    ok('规则', '换队门槛：胜率更低的一定不算更好', !sigBetter(r32(28), r32(31)));
+    ok('规则', '配队结果缓存 3 天', TEAM_PLAN_TTL === 3 * 24 * 60 * 60 * 1000, `${TEAM_PLAN_TTL / 3600000} 小时`);
     const pc = [pickCandy(200000, { 'exp-candy-xl': 1, 'exp-candy-big': 1 }, 'kanto'), pickCandy(100000, { 'exp-candy-xl': 1, 'exp-candy-m': 2 }, 'kanto'),
       pickCandy(500, { 'exp-candy-s': 3 }, 'kanto')].map((c) => (c ? c.key : '—'));
     ok('规则', '喂糖不溢出（20万→XL / 10万→M / 500→不喂）', pc.join() === 'exp-candy-xl,exp-candy-m,—', pc.join(' / '));

@@ -161,7 +161,7 @@
       const sk = league ? `L${f.unlocked}` : String(f.ch);
       const tried = st.counter[sk];
       const fresh = !tried || (tried.early && (tried.n || 1) < 3 && tried.monsN !== (f.monsN | 0));
-      if (cfg.counterSwap && fresh && planDoomed(tp, f)) {
+      if (cfg.allowAutoTeam && cfg.counterSwap && fresh && planDoomed(tp, f)) {
         return { key: 'counter', early: true, sk, sig: null, monsN: f.monsN | 0, deaths: league ? f.leagueDeaths : f.deathsHere,
           n: ((tried && tried.n) || 0) + 1,
           why: `模拟判定现队练到上限 Lv.${f.cap} 也过不了${foe}，不等连输，先按模拟补 1～2 个位置（核心队员不动）${hint}` };
@@ -183,7 +183,7 @@
     // 没到上限时提前补过的，到上限后按到上限的规则再试一次
     const retry = tried && (tried.early || (tried.sig != null && (tried.n || 1) < 3 && tried.sig !== sig
         && deaths - (tried.deaths == null ? deaths : tried.deaths) >= (cfg.stuckDeaths || 4)));
-    if (cfg.counterSwap && (!tried || retry)) {
+    if (cfg.allowAutoTeam && cfg.counterSwap && (!tried || retry)) {
       return { key: 'counter', sk, sig, deaths, n: ((tried && tried.n) || 0) + 1,
         why: `全队到上限后在${foe}输了 ${lost} 次：按模拟补 1～2 个克制位（核心队员不动）${hint}` };
     }
