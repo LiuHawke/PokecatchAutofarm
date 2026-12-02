@@ -422,7 +422,8 @@
     const bg = tier === 'bg';
     const maxCands = bg ? 6 : 10, quick = bg ? 4 : 6, final = bg ? 16 : 32;
     const t0 = performance.now(), deadline = t0 + (bg ? 60000 : 25000);
-    const key = (l) => l.map((m) => String(m.uid)).sort().join(',');
+    // 去重按「顺序」算：同一批宝可梦换个上场顺序是两套不同的阵容，不能用集合去重（现队会被当成推荐队丢掉）
+    const key = (l) => l.map((m) => String(m.uid)).join(',');
     const curU = curMons.map((m) => String(m.uid));
     const cands = [], seen = new Set();
     const add = (l, tag) => {
@@ -450,7 +451,9 @@
     }
     cands.sort((a, b) => b.r.score - a.r.score);
     const finals = cands.slice(0, 2);
-    const curC = cands.find((c) => c.tag === 'cur');
+    // 现队的顺序如果正好和某套候选一模一样（比如推荐就是它），直接借那份结果，别当没测到
+    const curKey = curU.join(',');
+    const curC = cands.find((c) => c.tag === 'cur') || cands.find((c) => key(c.mons) === curKey) || null;
     if (curC && !finals.includes(curC)) finals.push(curC);
     const prevC = cands.find((c) => c.tag === 'prev');
     if (prevC && !finals.includes(prevC)) finals.push(prevC);
@@ -680,7 +683,9 @@
           const bestPick = keep ? nCur : nTop;
           useMons = bestPick.mons;
           bestMons = nTop.mons;
-          cur = nCur ? { score: nCur.r.score, clear: nCur.r.clear, rooms: toRooms(nCur.r) } : { score: 0, clear: 0, rooms: tgt.rooms.map((r) => ({ win: 0, lostTo: r.ids.map(() => 0) })) };
+          // 现队没测到就别当成 0%：宁可标「没测到」，也不能拿 0 去骗人
+          cur = nCur ? { score: nCur.r.score, clear: nCur.r.clear, rooms: toRooms(nCur.r) }
+            : { score: 0, clear: 0, missing: true, rooms: tgt.rooms.map((r) => ({ win: null, lostTo: r.ids.map(() => 0) })) };
           best = { score: nTop.r.score, clear: nTop.r.clear, rooms: toRooms(nTop.r) };
           engine = 'native';
           native = { runs: bestPick.r.runs, tried: np.tried, ms: np.ms, plans: np.plans, league: np.plans[0].kind === 'league' };

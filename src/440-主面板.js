@@ -102,7 +102,7 @@
 
   /* ---------- 配队 ---------- */
 
-  const pct = (x) => `${Math.round((x || 0) * 100)}%`;
+  const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`);
   const ago = (t) => `${Math.max(0, Math.round((now() - t) / 60000))} 分钟前算的`;
   const winBg = (p) => (p >= 0.7 ? 'rgba(74,222,128,.22)' : p >= 0.4 ? 'rgba(251,191,36,.2)' : 'rgba(248,113,113,.2)');
   const monImg = (id) => `<img src="assets/pokemon/${id}.png" alt="" loading="lazy">`;
@@ -128,6 +128,8 @@
     /** 推荐的还是同一批人，只是上场顺序不一样（游戏中首发决定第一场对位，自动换人只在你倒下后按克制选） */
     const sameSet = !tp.keep && tp.best && tp.cur
       && tp.best.uids.slice().sort().join() === tp.cur.uids.slice().sort().join();
+    /** 现队这轮没测到（原版重放没跑完）：显示「—」，不能拿 0% 当结论 */
+    const noCur = !!(tp.cur && tp.cur.missing);
     const potT = teamPotFor(save);
     const monRow = (uid, cls, ord) => {
       const m = byUid.get(uid);
@@ -140,7 +142,7 @@
     const fl = progState().fill;
     const fillNote = fl ? `<div class="pa-note info">卡关补位中：换下了 ${fl.out.map((u) => esc(monLabel(u))).join('、')}，换上 ${fl.in.map((u) => esc(monLabel(u))).join('、')}。打过这一关后自动换回。</div>` : '';
     const teamCol = tp.useUids.map((u, i) => monRow(u, curSet.has(u) ? '' : 'new', sameSet ? i + 1 : 0)).join('') || '<div class="p-sub">队伍是空的</div>';
-    const tone = tp.kind === 'wild' ? 'ok' : (tp.keep ? tp.cur : tp.best).clear >= 0.6 ? 'ok' : tp.needLv != null ? 'warn' : 'bad';
+    const tone = noCur ? 'warn' : tp.kind === 'wild' ? 'ok' : (tp.keep ? tp.cur : tp.best).clear >= 0.6 ? 'ok' : tp.needLv != null ? 'warn' : 'bad';
     const name = (id) => TA_NAME[id - 1] || `#${id}`;
     const threat = (res, r) => {
       if (res.topLost !== undefined) return res.topLost ? `${esc(name(res.topLost))}${res.roadLoss >= 0.5 ? '（路上）' : ''}` : '—';
@@ -182,6 +184,7 @@
     body.innerHTML = `${seg}
       <div class="pa-note ${tone}">${esc(tp.label)}：${esc(tp.verdict)}${sameSet ? '（同一批宝可梦，只是上场顺序不同）' : ''}</div>
       ${tp.pending ? `<div class="pa-note warn">队伍栏和现在真正上场的那队不一样（顺序或成员）：游戏只在你进宝可梦中心、换章节、倒下或开活动时才把队伍栏复制到「上路队伍」，所以上面的「现队」算的是<b>此刻在打</b>的那一队。</div>` : ''}
+      ${noCur ? '<div class="pa-note warn">现队这一轮没测出来（原版重放没跑完），所以是「—」而不是 0%：点「重新计算」再跑一次。</div>' : ''}
       ${tp.kind === 'wild' ? uiRow('胜率', `现队 ${pct(tp.cur.clear)}${tp.keep ? '' : ` → 推荐 ${pct(tp.best.clear)}`}`)
         : `${uiRow('通关率', `现队 ${pct(tp.cur.clear)}${tp.keep ? '' : ` → 推荐 ${pct(tp.best.clear)}`}`, (tp.keep ? tp.cur : tp.best).clear >= 0.6 ? '#4ade80' : undefined)}
            `}
