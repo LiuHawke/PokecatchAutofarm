@@ -115,8 +115,9 @@
     const tp = teamPlanGet('auto', redraw);
     const busy = teamPlanBusy('auto');
     const prefs = teamPrefs();
+    const waitSec = busy ? teamPlanWaitSec('auto') : 0;
     const seg = `<div class="tm-seg"><b style="align-self:center">${esc(tp && tp.label ? tp.label : '推进目标')}</b>
-      <span style="flex:1"></span><span class="p-sub" style="align-self:center">${busy ? (tp ? '正在补完整结果…' : '模拟中…') : tp && tp.at ? ago(tp.at) : ''}</span></div>`;
+      <span style="flex:1"></span><span class="p-sub" style="align-self:center">${busy ? `${tp ? '正在补完整结果' : '模拟中'}…（${waitSec} 秒，原版重放比较慢）` : tp && tp.at ? ago(tp.at) : ''}</span></div>`;
     const bind = () => {};
     if (!tp || tp.error) {
       body.innerHTML = `${seg}<div class="pa-note ${tp && tp.error ? 'warn' : 'info'}">${tp && tp.error ? esc(tp.error) : '正在按游戏战斗规则模拟（几秒钟）…'}</div>`;

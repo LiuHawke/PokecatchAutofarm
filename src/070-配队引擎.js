@@ -420,8 +420,8 @@
     const plans = teamNativePlans(tgt);
     if (!plans) return null;
     const bg = tier === 'bg';
-    const maxCands = bg ? 6 : 10, quick = bg ? 4 : 6, final = bg ? 16 : 32;
-    const t0 = performance.now(), deadline = t0 + (bg ? 60000 : 25000);
+    const maxCands = bg ? 6 : 7, quick = bg ? 4 : 5, final = bg ? 16 : 20;
+    const t0 = performance.now(), deadline = t0 + (bg ? 60000 : 22000);
     // 去重按「顺序」算：同一批宝可梦换个上场顺序是两套不同的阵容，不能用集合去重（现队会被当成推荐队丢掉）
     const key = (l) => l.map((m) => String(m.uid)).join(',');
     const curU = curMons.map((m) => String(m.uid));
@@ -923,13 +923,15 @@
     if (!save) return null;
     const sig = teamSig(save, key);
     const have = S.teamPlans[key];
-    const busy = !!S.teamWait[key];
+    const busy = teamPlanBusy(key);
     const age = have && have.at ? now() - have.at : Infinity;
     const changed = S.teamPlanSig[key] !== sig;
     const stale = force || !have || changed || age > TEAM_PLAN_TTL;
     if (onDone && (busy || stale)) (S.teamWait[key] = S.teamWait[key] || []).push(onDone);
     if (stale && !busy) {
       S.teamWait[key] = S.teamWait[key] || [];
+      S.teamWaitAt = S.teamWaitAt || {};
+      S.teamWaitAt[key] = now();
       const why = force ? '手动' : !have ? '首次' : changed ? '存档变了' : '过期(3天)';
       PERF.plan.why[why] = (PERF.plan.why[why] || 0) + 1;
       S.teamPlanSig[key] = sig;
@@ -944,12 +946,29 @@
         .finally(() => {
           const list = S.teamWait[key] || [];
           S.teamWait[key] = null;
+          if (S.teamWaitAt) delete S.teamWaitAt[key];
           for (const fn of list) { try { fn(S.teamPlans[key]); } catch { /* 忽略 */ } }
         });
     }
     return have || null;
   }
-  const teamPlanBusy = (key) => !!(S.teamWait && S.teamWait[key]);
+  /** 算方案要跑多久没人知道，卡住时别让面板永远转圈：超过 3 分钟就当没在算 */
+  const TEAM_WAIT_MAX = 180000;
+  function teamPlanWaitSec(key) {
+    const t = S.teamWaitAt && S.teamWaitAt[key];
+    return t ? Math.round((now() - t) / 1000) : 0;
+  }
+  function teamPlanBusy(key) {
+    if (!(S.teamWait && S.teamWait[key])) return false;
+    const t = S.teamWaitAt && S.teamWaitAt[key];
+    if (t && now() - t > TEAM_WAIT_MAX) {
+      S.teamWait[key] = null;
+      if (S.teamWaitAt) delete S.teamWaitAt[key];
+      log('warn', '配队模拟跑太久，先松开面板；点「重新计算」可以再跑一次');
+      return false;
+    }
+    return true;
+  }
   /** 队伍顺序被直接改过：签名作废，下次读方案时重算 */
   function teamPlanSigReset() { S.teamPlanSig = {}; }
   /** onDone 只在这次真的重算完才回调（面板拿它重绘，命中缓存时回调会无限递归） */
