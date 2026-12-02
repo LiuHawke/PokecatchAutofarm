@@ -99,7 +99,8 @@
       const missing = target.filter((u) => !after.includes(u));
       if (missing.length) return { ok: false, msg: `${missing.length} 只没换上：${missing.map(monLabel).join('、')}`, added, removed };
       if (ord.bad.length) log('warn', `队伍顺序没排上（第 ${ord.bad.join('、')} 位），可能需要手动拖一下`);
-      return { ok: true, added, removed, bad: ord.bad };
+      const synced = syncRoadToTeam();
+      return { ok: true, added, removed, bad: ord.bad, synced };
     }
   }
 
@@ -127,10 +128,57 @@
     return { order: teamUidsDom().filter(Boolean), bad };
   }
 
+  /**
+   * 直接改游戏内存里的顺序（不靠拖拽，稳）。只在「同一批、只调顺序」时用。
+   * 上路队伍（save.road）是战斗真正读的那份，集合一致就一起改，顺序立刻生效。
+   */
+  function reorderLive(order) {
+    const ns = NS();
+    const G = ns && ns.Game;
+    const st = G && G.S;
+    if (!st || !Array.isArray(st.team)) return null;
+    const team = st.team.map(String);
+    if (order.length !== team.length || new Set(order).size !== order.length) return null;
+    if (order.some((u) => !team.includes(u))) return null;
+    const road = Array.isArray(st.road) ? st.road.map(String) : null;
+    const roadSame = !!road && road.length === order.length && road.every((u) => order.includes(u));
+    st.team = order.slice();
+    if (roadSame) st.road = order.slice();
+    let saved = false;
+    try { if (typeof G.save === 'function') { G.save(); saved = true; } } catch { /* 存不下来也能用 */ }
+    // 面板读的是 localStorage 快照，立刻同步一份，免得刷新后还是旧数字
+    if (S.save) { S.save.team = order.slice(); if (roadSame && Array.isArray(S.save.road)) S.save.road = order.slice(); }
+    teamPlanSigReset();
+    return { road: roadSame, saved };
+  }
+
+  /** 换完人把上路队伍也换成新队伍（不在战斗、不在塔 / 活动里时才动） */
+  function syncRoadToTeam() {
+    const ns = NS();
+    const G = ns && ns.Game;
+    const st = G && G.S;
+    if (!st || !Array.isArray(st.team) || !Array.isArray(st.road)) return false;
+    if (st.adv && (st.adv.battle || st.adv.tower || st.adv.event || st.adv.league)) return false;
+    const team = st.team.map(String);
+    const road = st.road.map(String);
+    if (team.join() === road.join()) return false;
+    st.road = team.slice();
+    try { if (typeof G.save === 'function') G.save(); } catch { /* 忽略 */ }
+    if (S.save) { S.save.team = team.slice(); S.save.road = team.slice(); }
+    teamPlanSigReset();
+    return true;
+  }
+
   /** 供界面调用：按推荐顺序重排（同一批宝可梦，不换人） */
   async function applyTeamOrder(target, reason = '按推荐顺序重排') {
     target = [...new Set((target || []).map(String).filter(Boolean))].slice(0, 6);
     if (target.length < 2) return { ok: false, msg: '目标顺序太短' };
+    const live = reorderLive(target);
+    if (live) {
+      try { const ns = NS(); if (ns && ns.App && typeof ns.App.refresh === 'function') ns.App.refresh(); } catch { /* 界面自己会重画 */ }
+      log('info', `${reason}：${target.map((u) => monLabel(u)).join(' → ')}（${live.road ? '已经生效，不用等宝可梦中心' : '下次进宝可梦中心生效'}）`);
+      return { ok: true, order: target, live: live.road };
+    }
     return runTask('team', async () => {
       const panel = $('#pcauto-panel');
       if (panel) panel.style.visibility = 'hidden';
@@ -141,6 +189,7 @@
         if (!teamUidsDom().length) return { ok: false, msg: '找不到队伍格子（#team-slots）' };
         const r = await applyTeamOrderInner(target);
         if (r.bad.length) return { ok: false, msg: `有 ${r.bad.length} 个位置没排上（第 ${r.bad.join('、')} 位），请手动拖一下` };
+        syncRoadToTeam();
         log('info', `${reason}：${r.order.map((u) => monLabel(u)).join(' → ')}`);
         return { ok: true, order: r.order };
       } finally { if (panel) panel.style.visibility = ''; }

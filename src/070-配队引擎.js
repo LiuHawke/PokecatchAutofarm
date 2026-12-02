@@ -592,16 +592,36 @@
    * 方案签名：只放会改变结论的东西。等级按 5 级分档，候选池只看等级最高的 18 只，
    * 挂机时每升一级、每抓一只低级宝可梦都不会触发重算。「此处出没」只有刷级稳定度（zone）用。
    */
+  /**
+   * 游戏里真正上场的顺序。战斗打的是「上路队伍」(Game.activeTeam / save.road)：进宝可梦中心、
+   * 换章节、倒下、开活动时才从队伍栏复制一次，所以队伍栏改了顺序不会马上生效。
+   */
+  function roadUids(save) {
+    // 塔 / 活动 / 联盟有各自临时队伍，别拿它们当「现队」，否则签名会一直抖
+    if (save && save.adv && (save.adv.tower || save.adv.event || save.adv.league)) return null;
+    const r = save && Array.isArray(save.road) ? save.road.map(String).filter(Boolean) : [];
+    if (r.length) return r;
+    try {
+      const ns = NS();
+      if (ns && ns.Game && typeof ns.Game.activeTeam === 'function') {
+        const list = ns.Game.activeTeam().map((m) => String(m.uid));
+        if (list.length) return list;
+      }
+    } catch { /* 拿不到接口就退回存档 */ }
+    return null;
+  }
+
   function teamSig(save, key) {
     const p = teamPrefs();
     const team = new Set((save.team || []).map(String));
+    const ord = roadUids(save) || (save.team || []).map(String);
     const lv = (m) => ((m.level || 1) / 5) | 0;
     const ban = (m) => (m.ban && m.ban.length ? ':' + m.ban.join('/') : '');
     const top = (save.mons || []).filter((m) => m && !team.has(String(m.uid))).sort((a, b) => (b.level || 0) - (a.level || 0)).slice(0, 18);
     const mons = [...(save.mons || []).filter((m) => m && team.has(String(m.uid))), ...top].map((m) => `${m.uid}:${m.id}:${lv(m)}${ban(m)}`).join(',');
     const zone = key === 'zone' ? taEnemyPool().map((e) => e.id + ':' + e.level).join(',') : '';
     let h = 0;
-    const s = `${key}|${save.adv && save.adv.unlocked}|${(save.trainer && (save.trainer.id || save.trainer.since)) || ''}|${[...team].sort().join(',')}|${p.pins.join(',')}|${p.trainee}|${zone}|${mons}`;
+    const s = `${key}|${save.adv && save.adv.unlocked}|${(save.trainer && (save.trainer.id || save.trainer.since)) || ''}|${[...team].sort().join(',')}|${ord.join(',')}|${p.pins.join(',')}|${p.trainee}|${zone}|${mons}`;
     for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
     return h;
   }
@@ -620,7 +640,8 @@
     if (!pool.length) return { key, error: '没有可上场的宝可梦' };
     const unit = unitCache();
     const byUid = new Map(pool.map((m) => [String(m.uid), m]));
-    const curMons = (save.team || []).map((u) => byUid.get(String(u))).filter(Boolean);
+    const curOrder = (roadUids(save) || []).filter((u) => byUid.has(u));
+    const curMons = (curOrder.length ? curOrder : (save.team || []).map(String)).map((u) => byUid.get(u)).filter(Boolean);
     const fixed = teamFixed(save, pool);
     const search = await teamSearch(tgt, pool, bg ? { fixed, unit, runs: 16, width: 12 } : { fixed, unit });
     const U = (list) => list.map((m) => unit(m));
@@ -636,7 +657,7 @@
     await idle();
     let best = teamEval(U(bestMons), tgt, bg ? 80 : 200, 29);
     const setKey = (l) => l.map((m) => String(m.uid)).sort().join(',');
-    if (prevMons && setKey(prevMons) !== setKey(bestMons)) {
+    if (prevMons && prevMons.map((m) => String(m.uid)).join() !== bestMons.map((m) => String(m.uid)).join()) {
       const prev = teamEval(U(prevMons), tgt, bg ? 80 : 200, 29);
       if (!sigBetter(best, prev)) { bestMons = prevMons; best = prev; }
     }
@@ -750,9 +771,11 @@
       else if (wi) verdict = `${who}原版重放通关率 ${pct(use.clear)}${road}；全队再升 ${wi.add} 级约 ${pct(wi.clear)}`;
       else verdict = `${who}原版重放通关率 ${pct(use.clear)}${road}；${(native.whatIf || []).length ? `再升 ${native.whatIf[native.whatIf.length - 1].add} 级也只有 ${pct(native.whatIf[native.whatIf.length - 1].clear)}，` : ''}需要换人、进化或调整招式${trainee ? `，建议培养 ${taMonName(trainee.m)}` : ''}`;
     }
+    // 队伍栏里的顺序和上路顺序不一致：改了队要等下次宝可梦中心才真的换
+    const pending = (save.team || []).map(String).join() !== curMons.map((m) => String(m.uid)).join();
     return {
       key, label: tgt.label, kind: tgt.kind, at: now(), ch: save.adv.chapter | 0, keep, engine, native, model,
-      rooms: tgt.rooms.map((r) => ({ name: r.name, short: r.short, ids: r.ids, champ: r.champ })),
+      rooms: tgt.rooms.map((r) => ({ name: r.name, short: r.short, ids: r.ids, champ: r.champ })), pending,
       cur: { uids: curMons.map((m) => String(m.uid)), ...cur }, best: { uids: bestMons.map((m) => String(m.uid)), ...best },
       useUids: useMons.map((m) => String(m.uid)), matrix, cap, atCap, capCmp, needLv, trainee, evo, missing, fixed, verdict,
     };
@@ -906,7 +929,7 @@
       PERF.plan.why[why] = (PERF.plan.why[why] || 0) + 1;
       S.teamPlanSig[key] = sig;
       const t0 = performance.now();
-      const teamAt = (save.team || []).slice().sort().join(',');
+      const teamAt = (save.team || []).map(String).join(',');
       teamPlanCompute(key, tier).then((r) => { r.tier = tier; S.teamPlans[key] = r; if (!r.error) saveTeamPlans(); })
         .finally(() => {
           perfAdd(PERF.plan, performance.now() - t0);
@@ -922,6 +945,8 @@
     return have || null;
   }
   const teamPlanBusy = (key) => !!(S.teamWait && S.teamWait[key]);
+  /** 队伍顺序被直接改过：签名作废，下次读方案时重算 */
+  function teamPlanSigReset() { S.teamPlanSig = {}; }
   /** onDone 只在这次真的重算完才回调（面板拿它重绘，命中缓存时回调会无限递归） */
   function teamPlanAsync(key, force = false, tier = 'full') {
     return new Promise((res) => {
