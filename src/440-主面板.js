@@ -125,18 +125,21 @@
     }
     const byUid = new Map((save.mons || []).map((m) => [String(m.uid), m]));
     const curSet = new Set(tp.cur.uids);
+    /** 推荐的还是同一批人，只是上场顺序不一样（游戏中首发决定第一场对位，自动换人只在你倒下后按克制选） */
+    const sameSet = !tp.keep && tp.best && tp.cur
+      && tp.best.uids.slice().sort().join() === tp.cur.uids.slice().sort().join();
     const potT = teamPotFor(save);
-    const monRow = (uid, cls) => {
+    const monRow = (uid, cls, ord) => {
       const m = byUid.get(uid);
       if (!m) return '';
       const pv = potT && potT.s[uid] != null
         ? ` <span class="p-sub" title="单只${potT.to[uid] ? `进化成 ${TA_NAME[potT.to[uid] - 1] || ''}${potT.need && potT.need[uid] ? `（要用${potT.need[uid].join('、')}）` : ''}、` : ''}练到各间上限${potT.caps ? `（Lv.${potT.caps.join('/')}）` : ''}后打${esc(potT.tgt)}的平均得分，主力按它排。同一地区里不随徽章和禁招变">${potT.to[uid] ? '↑进化' : 'ⓘ'}</span>` : '';
-      return `<div class="tm-mon ${cls}">${monImg(m.id)}
+      return `<div class="tm-mon ${cls}">${ord ? `<span class="p-sub" style="align-self:center;min-width:12px">${ord}</span>` : ''}${monImg(m.id)}
         <div class="nm"><b>${esc(taMonName(m))}</b>${m.shiny ? '✨' : ''} <span class="p-sub">Lv.${m.level}</span>${pv}<div class="p-sub">${esc(typesCn(m.id))}</div></div></div>`;
     };
     const fl = progState().fill;
     const fillNote = fl ? `<div class="pa-note info">卡关补位中：换下了 ${fl.out.map((u) => esc(monLabel(u))).join('、')}，换上 ${fl.in.map((u) => esc(monLabel(u))).join('、')}。打过这一关后自动换回。</div>` : '';
-    const teamCol = tp.useUids.map((u) => monRow(u, curSet.has(u) ? '' : 'new')).join('') || '<div class="p-sub">队伍是空的</div>';
+    const teamCol = tp.useUids.map((u, i) => monRow(u, curSet.has(u) ? '' : 'new', sameSet ? i + 1 : 0)).join('') || '<div class="p-sub">队伍是空的</div>';
     const tone = tp.kind === 'wild' ? 'ok' : (tp.keep ? tp.cur : tp.best).clear >= 0.6 ? 'ok' : tp.needLv != null ? 'warn' : 'bad';
     const name = (id) => TA_NAME[id - 1] || `#${id}`;
     const threat = (res, r) => {
@@ -177,19 +180,20 @@
         <b>${esc(e.itemZh)} ×${e.have}${e.delta != null ? ` · 通关率 ${e.delta >= 0 ? '+' : ''}${Math.round(e.delta * 100)}%` : ''}</b></div>`).join('')}` : '';
 
     body.innerHTML = `${seg}
-      <div class="pa-note ${tone}">${esc(tp.label)}：${esc(tp.verdict)}</div>
+      <div class="pa-note ${tone}">${esc(tp.label)}：${esc(tp.verdict)}${sameSet ? '（同一批宝可梦，只是上场顺序不同）' : ''}</div>
       ${tp.kind === 'wild' ? uiRow('胜率', `现队 ${pct(tp.cur.clear)}${tp.keep ? '' : ` → 推荐 ${pct(tp.best.clear)}`}`)
         : `${uiRow('通关率', `现队 ${pct(tp.cur.clear)}${tp.keep ? '' : ` → 推荐 ${pct(tp.best.clear)}`}`, (tp.keep ? tp.cur : tp.best).clear >= 0.6 ? '#4ade80' : undefined)}
            `}
       <div class="p-btns">
-        ${tp.keep ? '' : '<button class="pa-btn pri" id="pcauto-tm-apply">一键换上推荐</button>'}
+        ${tp.keep ? '' : sameSet ? '<button class="pa-btn pri" id="pcauto-tm-order">按推荐顺序重排</button>' : '<button class="pa-btn pri" id="pcauto-tm-apply">一键换上推荐</button>'}
         <button class="pa-btn" id="pcauto-tm-undo" ${S.teamUndo ? '' : 'disabled'}>撤销上次换队</button>
         <button class="pa-btn" id="pcauto-tm-mark">在 PC 里标出</button>
         <button class="pa-btn" id="pcauto-tm-re" ${busy ? 'disabled' : ''}>重新计算</button>
       </div>
       ${trainee}${fillNote}
       ${S.cfg.allowAutoTeam ? '' : '<div class="pa-note info">自动改队是关着的：这里只给推荐，换不换由您点。想让助手自己换队（培养新人 / 卡关补位），先打开这个。<div class="p-btns"><button class="pa-btn acc" id="pcauto-tm-allow">允许自动改队</button></div></div>'}
-      <h4>${tp.keep ? '推荐队伍（现队已是最优）' : '推荐队伍（绿框 = 新换上）'}</h4>${teamCol}
+      <h4>${tp.keep ? '推荐队伍（现队已是最优）' : sameSet ? '推荐上场顺序（同一批，数字 = 第几个上）' : '推荐队伍（绿框 = 新换上）'}</h4>${teamCol}
+      ${sameSet ? '<div class="p-sub">顺序只影响首发对位（倒下后游戏自己按克制挑下一只）。差这么多通常是首发被压着打；先按这个顺序打一场，实际没变好就点「重新计算」。</div>' : ''}
       <h4>还没获得的推荐</h4>${(tp.missing || []).length ? tp.missing.map((x) => `<div class="pa-row"><span>${esc(name(x.id))} <span class="p-sub">${esc(typesCn(x.id))}</span></span><b class="p-sub" style="font-weight:400">练到 Lv.${tp.cap} 换下 ${esc(monLabel(x.out))}，通关率约 ${pct(x.clear)}（${x.gain >= 0 ? '+' : ''}${Math.round(x.gain * 100)} 分）</b></div>`).join('') + '<div class="p-sub">只看最终形态，按近似模型估算；能不能在本地区抓到请看图鉴。</div>' : '<div class="p-sub">本地区暂时没有补上提升明显的角色（读不到本地区出没数据时也不推荐）。</div>'}
       <details style="margin-top:10px"><summary style="cursor:pointer">更多细节</summary>
       ${whatIf}${uiRow(`全队升到 Lv.${tp.cap}（近似模型）`, pct(tp.atCap.clear))}${engineNote}
@@ -208,6 +212,12 @@
     if (ap) ap.onclick = async () => {
       const r = await applyTeam(tp.best.uids, `换上推荐队（${tp.label}）`);
       if (!r.ok) log('warn', '换队没完成：' + r.msg);
+      renderPanel(true);
+    };
+    const od = $('#pcauto-tm-order', body);
+    if (od) od.onclick = async () => {
+      const r = await applyTeamOrder(tp.best.uids, `按推荐顺序重排（${tp.label}）`);
+      log(r.ok ? 'info' : 'warn', r.ok ? '顺序已排好' : r.msg);
       renderPanel(true);
     };
     const trBtn = $('#pcauto-tm-train', body);

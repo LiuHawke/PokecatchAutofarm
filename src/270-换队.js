@@ -86,13 +86,9 @@
           await settleModals(2);
         }
       }
-      cur = teamUidsDom();
-      if (cur[0] !== target[0] && cur.includes(target[0])) {
-        const slots = $$('#team-slots .slot');
-        await dragTo(slots[cur.indexOf(target[0])], slots[0]);
-        await settleModals(2);
-      }
-      const after = teamUidsDom().filter(Boolean);
+      const ord = await applyTeamOrderInner(target);
+      cur = ord.order;
+      const after = cur.filter(Boolean);
       const added = after.filter((u) => !before.includes(u));
       const removed = before.filter((u) => !after.includes(u));
       if (added.length || removed.length) {
@@ -102,8 +98,53 @@
       }
       const missing = target.filter((u) => !after.includes(u));
       if (missing.length) return { ok: false, msg: `${missing.length} 只没换上：${missing.map(monLabel).join('、')}`, added, removed };
-      return { ok: true, added, removed };
+      if (ord.bad.length) log('warn', `队伍顺序没排上（第 ${ord.bad.join('、')} 位），可能需要手动拖一下`);
+      return { ok: true, added, removed, bad: ord.bad };
     }
+  }
+
+  /**
+   * 只调顺序：按 target 依次把那只拖到第 i 个格子（都在队里，不换人）。
+   * 游戏里首发决定第一场对位，自动换人只在你倒下后按克制选，所以顺序值钱。
+   */
+  async function applyTeamOrderInner(target) {
+    let cur = teamUidsDom();
+    const bad = [];
+    const n = Math.min(target.length, cur.length);
+    for (let i = 0; i < n; i++) {
+      const want = String(target[i]);
+      for (let tries = 0; tries < 2 && cur[i] !== want; tries++) {
+        const j = cur.indexOf(want);
+        if (j < 0) break;
+        const slots = $$('#team-slots .slot');
+        if (!slots[j] || !slots[i]) break;
+        await dragTo(slots[j], slots[i]);
+        await settleModals(2);
+        cur = teamUidsDom();
+      }
+      if (cur[i] !== want) bad.push(i + 1);
+    }
+    return { order: teamUidsDom().filter(Boolean), bad };
+  }
+
+  /** 供界面调用：按推荐顺序重排（同一批宝可梦，不换人） */
+  async function applyTeamOrder(target, reason = '按推荐顺序重排') {
+    target = [...new Set((target || []).map(String).filter(Boolean))].slice(0, 6);
+    if (target.length < 2) return { ok: false, msg: '目标顺序太短' };
+    return runTask('team', async () => {
+      const panel = $('#pcauto-panel');
+      if (panel) panel.style.visibility = 'hidden';
+      try {
+        gotoScreen('team');
+        await wait(800);
+        await settleModals();
+        if (!teamUidsDom().length) return { ok: false, msg: '找不到队伍格子（#team-slots）' };
+        const r = await applyTeamOrderInner(target);
+        if (r.bad.length) return { ok: false, msg: `有 ${r.bad.length} 个位置没排上（第 ${r.bad.join('、')} 位），请手动拖一下` };
+        log('info', `${reason}：${r.order.map((u) => monLabel(u)).join(' → ')}`);
+        return { ok: true, order: r.order };
+      } finally { if (panel) panel.style.visibility = ''; }
+    });
   }
 
   /**
