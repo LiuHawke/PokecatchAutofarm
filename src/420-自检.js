@@ -189,6 +189,11 @@
     ok('规则', '换队门槛：全胜 vs 28/32 算更好', sigBetter(r32(32), r32(28)), `32/32 vs 28/32 → ${sigBetter(r32(32), r32(28))}`);
     ok('规则', '换队门槛：胜率更低的一定不算更好', !sigBetter(r32(28), r32(31)));
     ok('规则', '配队结果缓存 3 天', TEAM_PLAN_TTL === 3 * 24 * 60 * 60 * 1000, `${TEAM_PLAN_TTL / 3600000} 小时`);
+    /* ---- 蛋序列（1.3.1） ---- */
+    const eggVec = eggHash('1759300000000:abc-123|egg|0|0');
+    ok('规则', '蛋序列 hash 与游戏的固定向量一致', Math.abs(eggVec - 0.5638731682043926) < 1e-12, String(eggVec));
+    if (!eggApi()) ok('规则', '蛋序列：蛋屋里有能下蛋的才推', eggForecast({ pension: { mons: [], eggs: [] } }, 3) === null);
+    if (eggApi()) ok('规则', '蛋序列 hash 与游戏运行时一致', eggHashOk(S.save || {}, 1234) !== false);
     const pc = [pickCandy(200000, { 'exp-candy-xl': 1, 'exp-candy-big': 1 }, 'kanto'), pickCandy(100000, { 'exp-candy-xl': 1, 'exp-candy-m': 2 }, 'kanto'),
       pickCandy(500, { 'exp-candy-s': 3 }, 'kanto')].map((c) => (c ? c.key : '—'));
     ok('规则', '喂糖不溢出（20万→XL / 10万→M / 500→不喂）', pc.join() === 'exp-candy-xl,exp-candy-m,—', pc.join(' / '));

@@ -329,6 +329,7 @@
       ${penMons.length ? `<div class="p-sub">${penMons.map((m) => esc(taMonName(m)) + (m.shiny ? '✨' : '')).join('、')}</div>` : ''}
       ${uiRow('下一个蛋', eggGoal ? `进度 ${Math.min(100, Math.round(((pen.egg || 0) / eggGoal) * 100))}%` : '—')}
       ${eggs.map((e) => uiRow(`蛋 · ${esc(taMonName({ id: e.id }))}`, e.hatchAt <= now() ? '可以孵化' : `${fmtDur(e.hatchAt - now())} 后孵化`, e.hatchAt <= now() ? '#4ade80' : undefined)).join('')}
+      ${eggSeqSection(save)}
       ${yieldFirst ? chapterYieldSection() : ''}
       ${eventTeamSection()}
       ${yieldFirst ? '' : chapterYieldSection()}`;
