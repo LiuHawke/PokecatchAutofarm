@@ -106,3 +106,5 @@
     return out;
   })();
   const TA_NAME = TA_NAME_RAW.split(',');
+  // 650 号以后（卡洛斯起）的名字随 battle.json 一起从游戏页面导出
+  for (const [id, n] of Object.entries((__DATA__.battle && __DATA__.battle.nm) || {})) TA_NAME[+id - 1] = n;

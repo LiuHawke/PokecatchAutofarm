@@ -111,7 +111,8 @@
     const save = S.save || {};
     const f = facts(save);
     if (!f) { body.innerHTML = '<div class="p-sub">还没读到存档</div>'; return; }
-    const redraw = () => { if (panelTab === 'team') renderPanel(true); };
+    // 放到下一轮事件循环：方案若立刻出错又立刻重算，同步重绘会把页面锁死
+    const redraw = () => setTimeout(() => { if (panelTab === 'team') renderPanel(true); }, 50);
     const tp = teamPlanGet('auto', redraw);
     const busy = teamPlanBusy('auto');
     const prefs = teamPrefs();

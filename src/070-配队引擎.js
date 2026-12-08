@@ -13,6 +13,8 @@
   const EVO_ITEMS = (__DATA__.evo && __DATA__.evo.items) || {};
   /** 传说 / 幻兽（来自游戏的 legendary / mythical 标记）：野外抓不到，不出现在「还没获得的推荐」里 */
   const LEGEND = new Set((__DATA__.legend && __DATA__.legend.ids) || []);
+  // 040 的种族值表只到 493 号，之后的按战斗数据补上（潜力、培育屋、评级都读它）
+  for (const [id, d] of Object.entries(BT_DEX)) if (!BASE[id]) BASE[id] = d.base;
   function taMonName(mon) {
     return TA_NAME[mon.id - 1] || `#${mon.id}`;
   }
@@ -944,12 +946,12 @@
       PERF.plan.why[why] = (PERF.plan.why[why] || 0) + 1;
       S.teamPlanSig[key] = sig;
       const t0 = performance.now();
-      const teamAt = (save.team || []).map(String).join(',');
+      const teamAt = (save.team || []).map(String).sort().join(',');
       teamPlanCompute(key, tier).then((r) => { r.tier = tier; S.teamPlans[key] = r; if (!r.error) saveTeamPlans(); })
         .finally(() => {
           perfAdd(PERF.plan, performance.now() - t0);
           // 算的过程中换了队：结果对应的是旧队，下次调用时重算
-          if (((S.save && S.save.team) || []).slice().sort().join(',') !== teamAt) S.teamPlanSig[key] = null;
+          if (((S.save && S.save.team) || []).map(String).sort().join(',') !== teamAt) S.teamPlanSig[key] = null;
         }).catch((e) => { S.teamPlans[key] = { key, error: String((e && e.message) || e), at: now() }; })
         .finally(() => {
           const list = S.teamWait[key] || [];

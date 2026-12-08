@@ -10391,5 +10391,984 @@
   "league_room": null,
   "first_of_region": false,
   "last_of_region": true
+ },
+ {
+  "ch": 84,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "虫虫徽章",
+  "name_fr": null,
+  "path_zh": "朝香镇 → 白檀市",
+  "ui_lv": [
+   14,
+   18
+  ],
+  "ace": 16,
+  "cap": 18,
+  "wild": 13,
+  "trainers": 9,
+  "league": false,
+  "league_room": null,
+  "first_of_region": true,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "紫罗兰",
+   "leader_fr": "Violette",
+   "badge_zh": "虫虫徽章",
+   "badge_fr": "Coléoptère",
+   "types": [
+    "bug"
+   ],
+   "ace": 16,
+   "champion": false,
+   "double": false,
+   "power": 1.1,
+   "team": [
+    [
+     283,
+     null,
+     14
+    ],
+    [
+     666,
+     "彩粉蝶",
+     16
+    ]
+   ],
+   "counter_types": [
+    "rock",
+    "electric"
+   ],
+   "resist_types": [
+    "fire",
+    "fighting",
+    "poison",
+    "flying",
+    "ghost",
+    "steel",
+    "fairy"
+   ]
+  }
+ },
+ {
+  "ch": 85,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "密阿雷市",
+  "name_fr": null,
+  "path_zh": "4号道路 → 密阿雷市",
+  "ui_lv": [
+   16,
+   21
+  ],
+  "ace": 22,
+  "cap": 22,
+  "wild": 4,
+  "trainers": 16,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": null
+ },
+ {
+  "ch": 86,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "巴尔法姆香殿",
+  "name_fr": null,
+  "path_zh": "5号道路 → 串连地洞",
+  "ui_lv": [
+   22,
+   26
+  ],
+  "ace": 27,
+  "cap": 27,
+  "wild": 15,
+  "trainers": 13,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": null
+ },
+ {
+  "ch": 87,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "岩壁徽章",
+  "name_fr": null,
+  "path_zh": "8号道路 → 遥香市",
+  "ui_lv": [
+   30,
+   32
+  ],
+  "ace": 32,
+  "cap": 32,
+  "wild": 14,
+  "trainers": 8,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "查克洛",
+   "leader_fr": "Lino",
+   "badge_zh": "岩壁徽章",
+   "badge_fr": "Mur",
+   "types": [
+    "rock"
+   ],
+   "ace": 32,
+   "champion": false,
+   "double": false,
+   "power": 1.1,
+   "team": [
+    [
+     698,
+     "冰雪龙",
+     30
+    ],
+    [
+     696,
+     "宝宝暴龙",
+     32
+    ]
+   ],
+   "counter_types": [
+    "fighting",
+    "steel"
+   ],
+   "resist_types": [
+    "fighting",
+    "ground",
+    "steel"
+   ]
+  }
+ },
+ {
+  "ch": 88,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "战斗徽章",
+  "name_fr": null,
+  "path_zh": "10号道路 → 娑罗市",
+  "ui_lv": [
+   35,
+   37
+  ],
+  "ace": 37,
+  "cap": 37,
+  "wild": 12,
+  "trainers": 9,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "可尔妮",
+   "leader_fr": "Cornélia",
+   "badge_zh": "战斗徽章",
+   "badge_fr": "Lutte",
+   "types": [
+    "fighting"
+   ],
+   "ace": 37,
+   "champion": false,
+   "double": false,
+   "power": 1.01,
+   "team": [
+    [
+     619,
+     null,
+     35
+    ],
+    [
+     67,
+     null,
+     35
+    ],
+    [
+     701,
+     "摔角鹰人",
+     37
+    ]
+   ],
+   "counter_types": [
+    "flying",
+    "psychic"
+   ],
+   "resist_types": [
+    "poison",
+    "flying",
+    "psychic",
+    "bug",
+    "ghost",
+    "fairy"
+   ]
+  }
+ },
+ {
+  "ch": 89,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "植物徽章",
+  "name_fr": null,
+  "path_zh": "12号道路 → 比翼市",
+  "ui_lv": [
+   39,
+   42
+  ],
+  "ace": 42,
+  "cap": 42,
+  "wild": 6,
+  "trainers": 12,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "福爷",
+   "leader_fr": "Amaro",
+   "badge_zh": "植物徽章",
+   "badge_fr": "Végétal",
+   "types": [
+    "grass"
+   ],
+   "ace": 42,
+   "champion": false,
+   "double": false,
+   "power": 1.07,
+   "team": [
+    [
+     189,
+     null,
+     39
+    ],
+    [
+     70,
+     null,
+     40
+    ],
+    [
+     673,
+     "坐骑山羊",
+     42
+    ]
+   ],
+   "counter_types": [
+    "ice",
+    "fire"
+   ],
+   "resist_types": [
+    "fire",
+    "grass",
+    "poison",
+    "flying",
+    "bug",
+    "dragon",
+    "steel"
+   ]
+  }
+ },
+ {
+  "ch": 90,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "电压徽章",
+  "name_fr": null,
+  "path_zh": "13号道路 → 密阿雷市",
+  "ui_lv": [
+   45,
+   47
+  ],
+  "ace": 47,
+  "cap": 47,
+  "wild": 7,
+  "trainers": 13,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "希特隆",
+   "leader_fr": "Lem",
+   "badge_zh": "电压徽章",
+   "badge_fr": "Tension",
+   "types": [
+    "electric"
+   ],
+   "ace": 47,
+   "champion": false,
+   "double": false,
+   "power": 0.9,
+   "team": [
+    [
+     587,
+     null,
+     45
+    ],
+    [
+     82,
+     null,
+     45
+    ],
+    [
+     695,
+     "光电伞蜥",
+     47
+    ]
+   ],
+   "counter_types": [
+    "ground",
+    "fighting"
+   ],
+   "resist_types": [
+    "electric",
+    "grass",
+    "ground",
+    "dragon"
+   ]
+  }
+ },
+ {
+  "ch": 91,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "妖精徽章",
+  "name_fr": null,
+  "path_zh": "14号道路 → 香薰市",
+  "ui_lv": [
+   49,
+   52
+  ],
+  "ace": 52,
+  "cap": 52,
+  "wild": 7,
+  "trainers": 12,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "玛绣",
+   "leader_fr": "Valériane",
+   "badge_zh": "妖精徽章",
+   "badge_fr": "Nymphe",
+   "types": [
+    "fairy"
+   ],
+   "ace": 52,
+   "champion": false,
+   "double": false,
+   "power": 1,
+   "team": [
+    [
+     303,
+     null,
+     49
+    ],
+    [
+     122,
+     null,
+     50
+    ],
+    [
+     700,
+     "仙子伊布",
+     52
+    ]
+   ],
+   "counter_types": [
+    "steel",
+    "fire"
+   ],
+   "resist_types": [
+    "fire",
+    "poison",
+    "steel"
+   ]
+  }
+ },
+ {
+  "ch": 92,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "超能徽章",
+  "name_fr": null,
+  "path_zh": "15号道路 → 百刻市",
+  "ui_lv": [
+   54,
+   57
+  ],
+  "ace": 57,
+  "cap": 57,
+  "wild": 16,
+  "trainers": 10,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "葛吉花",
+   "leader_fr": "Astera",
+   "badge_zh": "超能徽章",
+   "badge_fr": "Psychisme",
+   "types": [
+    "psychic"
+   ],
+   "ace": 57,
+   "champion": false,
+   "double": false,
+   "power": 1.01,
+   "team": [
+    [
+     561,
+     null,
+     54
+    ],
+    [
+     199,
+     null,
+     55
+    ],
+    [
+     122,
+     null,
+     55
+    ],
+    [
+     678,
+     "超能妙喵",
+     57
+    ]
+   ],
+   "counter_types": [
+    "ghost",
+    "dark"
+   ],
+   "resist_types": [
+    "psychic",
+    "dark",
+    "steel"
+   ]
+  }
+ },
+ {
+  "ch": 93,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "闪焰队",
+  "name_fr": null,
+  "path_zh": "密阿雷市 → 闪焰队秘密基地",
+  "ui_lv": [
+   57,
+   61
+  ],
+  "ace": 62,
+  "cap": 62,
+  "wild": 0,
+  "trainers": 21,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": null
+ },
+ {
+  "ch": 94,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "冰山徽章",
+  "name_fr": null,
+  "path_zh": "18号道路 → 映雪市",
+  "ui_lv": [
+   65,
+   67
+  ],
+  "ace": 67,
+  "cap": 67,
+  "wild": 11,
+  "trainers": 8,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "得抚",
+   "leader_fr": "Urup",
+   "badge_zh": "冰山徽章",
+   "badge_fr": "Iceberg",
+   "types": [
+    "ice"
+   ],
+   "ace": 67,
+   "champion": false,
+   "double": false,
+   "power": 0.98,
+   "team": [
+    [
+     615,
+     null,
+     65
+    ],
+    [
+     460,
+     null,
+     65
+    ],
+    [
+     473,
+     null,
+     66
+    ],
+    [
+     713,
+     "冰岩怪",
+     67
+    ]
+   ],
+   "counter_types": [
+    "fire",
+    "fighting"
+   ],
+   "resist_types": [
+    "fire",
+    "water",
+    "ice",
+    "steel"
+   ]
+  }
+ },
+ {
+  "ch": 95,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "冠军之路",
+  "name_fr": null,
+  "path_zh": "20号道路 → 冠军之路",
+  "ui_lv": [
+   67,
+   71
+  ],
+  "ace": 72,
+  "cap": 72,
+  "wild": 16,
+  "trainers": 13,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": null
+ },
+ {
+  "ch": 96,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "四天王：帕琦拉",
+  "name_fr": null,
+  "path_zh": "宝可梦联盟",
+  "ui_lv": [
+   78,
+   83
+  ],
+  "ace": 80,
+  "cap": 83,
+  "wild": 0,
+  "trainers": 4,
+  "league": true,
+  "league_room": 1,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "帕琦拉",
+   "leader_fr": "Malva",
+   "badge_zh": null,
+   "badge_fr": null,
+   "types": [
+    "fire"
+   ],
+   "ace": 80,
+   "champion": false,
+   "double": false,
+   "power": 0.55,
+   "team": [
+    [
+     668,
+     "火炎狮",
+     78
+    ],
+    [
+     324,
+     null,
+     78
+    ],
+    [
+     609,
+     null,
+     78
+    ],
+    [
+     663,
+     "烈箭鹰",
+     79
+    ],
+    [
+     72291,
+     null,
+     80
+    ]
+   ],
+   "counter_types": [
+    "rock",
+    "water"
+   ],
+   "resist_types": [
+    "fire",
+    "water",
+    "rock",
+    "dragon"
+   ]
+  }
+ },
+ {
+  "ch": 97,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "四天王：志米",
+  "name_fr": null,
+  "path_zh": "宝可梦联盟",
+  "ui_lv": [
+   83,
+   88
+  ],
+  "ace": 85,
+  "cap": 88,
+  "wild": 0,
+  "trainers": 4,
+  "league": true,
+  "league_room": 2,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "志米",
+   "leader_fr": "Narcisse",
+   "badge_zh": null,
+   "badge_fr": null,
+   "types": [
+    "water"
+   ],
+   "ace": 85,
+   "champion": false,
+   "double": false,
+   "power": 0.48,
+   "team": [
+    [
+     693,
+     "钢炮臂虾",
+     83
+    ],
+    [
+     130,
+     null,
+     83
+    ],
+    [
+     121,
+     null,
+     83
+    ],
+    [
+     689,
+     "龟足巨铠",
+     84
+    ],
+    [
+     72601,
+     null,
+     85
+    ]
+   ],
+   "counter_types": [
+    "grass",
+    "electric"
+   ],
+   "resist_types": [
+    "water",
+    "grass",
+    "dragon"
+   ]
+  }
+ },
+ {
+  "ch": 98,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "四天王：雁铠",
+  "name_fr": null,
+  "path_zh": "宝可梦联盟",
+  "ui_lv": [
+   88,
+   93
+  ],
+  "ace": 90,
+  "cap": 93,
+  "wild": 0,
+  "trainers": 4,
+  "league": true,
+  "league_room": 3,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "雁铠",
+   "leader_fr": "Thyméo",
+   "badge_zh": null,
+   "badge_fr": null,
+   "types": [
+    "steel"
+   ],
+   "ace": 90,
+   "champion": false,
+   "double": false,
+   "power": 0.55,
+   "team": [
+    [
+     707,
+     "钥圈儿",
+     88
+    ],
+    [
+     476,
+     null,
+     88
+    ],
+    [
+     227,
+     null,
+     88
+    ],
+    [
+     681,
+     "坚盾剑怪",
+     89
+    ],
+    [
+     72121,
+     null,
+     90
+    ]
+   ],
+   "counter_types": [
+    "fire",
+    "ground"
+   ],
+   "resist_types": [
+    "fire",
+    "water",
+    "electric",
+    "steel"
+   ]
+  }
+ },
+ {
+  "ch": 99,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "四天王：朵拉塞娜",
+  "name_fr": null,
+  "path_zh": "宝可梦联盟",
+  "ui_lv": [
+   93,
+   95
+  ],
+  "ace": 95,
+  "cap": 95,
+  "wild": 0,
+  "trainers": 4,
+  "league": true,
+  "league_room": 4,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "朵拉塞娜",
+   "leader_fr": "Dracéna",
+   "badge_zh": null,
+   "badge_fr": null,
+   "types": [
+    "dragon"
+   ],
+   "ace": 95,
+   "champion": false,
+   "double": false,
+   "power": 0.55,
+   "team": [
+    [
+     691,
+     "毒藻龙",
+     93
+    ],
+    [
+     621,
+     null,
+     93
+    ],
+    [
+     330,
+     null,
+     93
+    ],
+    [
+     715,
+     "音波龙",
+     94
+    ],
+    [
+     73341,
+     null,
+     95
+    ]
+   ],
+   "counter_types": [
+    "ice",
+    "fairy"
+   ],
+   "resist_types": [
+    "steel",
+    "fairy"
+   ]
+  }
+ },
+ {
+  "ch": 100,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "联盟冠军",
+  "name_fr": null,
+  "path_zh": "宝可梦联盟",
+  "ui_lv": [
+   93,
+   100
+  ],
+  "ace": 95,
+  "cap": 100,
+  "wild": 0,
+  "trainers": 4,
+  "league": true,
+  "league_room": 5,
+  "first_of_region": false,
+  "last_of_region": false,
+  "gym": {
+   "leader_zh": "卡露妮",
+   "leader_fr": "Dianthéa",
+   "badge_zh": "卡洛斯冠军徽章",
+   "badge_fr": "Maître Kalos",
+   "types": [
+    "fairy"
+   ],
+   "ace": 95,
+   "champion": true,
+   "double": false,
+   "power": 1,
+   "team": [
+    [
+     701,
+     "摔角鹰人",
+     93
+    ],
+    [
+     697,
+     "怪颚龙",
+     93
+    ],
+    [
+     699,
+     "冰雪巨龙",
+     93
+    ],
+    [
+     711,
+     "南瓜怪人",
+     93
+    ],
+    [
+     706,
+     "黏美龙",
+     93
+    ],
+    [
+     72821,
+     null,
+     95
+    ]
+   ],
+   "counter_types": [
+    "steel",
+    "ice"
+   ],
+   "resist_types": [
+    "fire",
+    "poison",
+    "steel"
+   ]
+  }
+ },
+ {
+  "ch": 101,
+  "region": "kalos",
+  "region_zh": "卡洛斯",
+  "name_zh": "打败联盟后",
+  "name_fr": null,
+  "path_zh": "奇楠市 → 终结洞窟",
+  "ui_lv": [
+   98,
+   100
+  ],
+  "ace": 100,
+  "cap": 100,
+  "wild": 12,
+  "trainers": 13,
+  "league": false,
+  "league_room": null,
+  "first_of_region": false,
+  "last_of_region": true,
+  "gym": {
+   "leader_zh": "ＡＺ",
+   "leader_fr": "AZ",
+   "badge_zh": null,
+   "badge_fr": null,
+   "types": [
+    "ground"
+   ],
+   "ace": 100,
+   "champion": false,
+   "double": false,
+   "power": 0.9,
+   "team": [
+    [
+     324,
+     null,
+     98
+    ],
+    [
+     623,
+     null,
+     99
+    ],
+    [
+     561,
+     null,
+     100
+    ]
+   ],
+   "counter_types": [
+    "water",
+    "ghost"
+   ],
+   "resist_types": [
+    "grass",
+    "flying",
+    "bug"
+   ]
+  }
  }
 ]

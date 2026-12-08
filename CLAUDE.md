@@ -49,4 +49,5 @@ node tools/hook-src.js       # 打印 012 里注入页面的挂钩源码（单�
 - 游戏接口是只读与沙盒重放：不调用 Cloud、不写游戏存档。拿不到 `__pcautoNS` 时退回 DOM / localStorage 方式。
 - 允许的站点在 `tools/build.js` 的 `MATCHES` 里维护，manifest 由它生成。
 - 构建在 Windows 上显式使用系统 `tar.exe` 打 zip（Git Bash 的 GNU tar 会把 `D:\...` 当成远程路径）。
-- `guide/` 是依据游戏源码整理的攻略（规则、84 章逐章数据），`data/chapters.json` 由其生成；代码里的等级上限、章节循环等规则以它为准。
+- `guide/` 是依据游戏源码整理的攻略（规则、102 章逐章数据，卡洛斯的 18 章只有 `chapters.json`），`data/chapters.json` 由其生成；代码里的等级上限、章节循环等规则以它为准。
+- 游戏加新地区后，`data/chapters.json`、`battle.json`、`evo.json`、`legend.json` 都要补：可以在游戏页面里用 `__pcautoNS`（`STORY.CHAPTERS`/`capOf`/`gymTeam`、`Game.DEX[id].learnAll`、`MOVES`、`CONFIG`、`EVOLUTIONS`、`ITEM_NAMES`）按 `gen-data.js` 的同一套规则导出，先和旧数据的重叠部分比对一致再替换。缺数据时模拟会把新宝可梦当成不存在。

@@ -87,7 +87,12 @@
     const adv = save.adv;
     const ch = adv.chapter | 0, unlocked = adv.unlocked | 0;
     const cur = chOf(ch) || {};
-    const region = cur.r || 'kanto';
+    // 游戏加了内置数据里没有的章节：地区以游戏为准，别退回关都去找道馆
+    let region = cur.r;
+    if (!region) {
+      try { region = nsOk() && NS().STORY && NS().STORY.regionOf(ch) ? NS().STORY.regionOf(ch).key : null; } catch { region = null; }
+      region = region || (CH.length && ch >= CH.length ? CH[CH.length - 1].r : 'kanto');
+    }
     const badges = (adv.badges || []).map(String);
     const gymCh = nextGymCh(Math.max(unlocked, regionRange(region)[0]), region);
     const byUid = new Map((save.mons || []).map((m) => [String(m.uid), m]));

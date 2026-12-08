@@ -131,13 +131,14 @@
     ok('逻辑', '日报文本', /挂机 1 小时 30 分/.test(dt) && /闪光 1/.test(dt) && /停滞 1/.test(dt), dt.replace(/\n/g, ' / '));
 
     /* ---- 攻略规则（4.0） ---- */
-    ok('规则', '内置章节数据', CH.length === 84 && CH.filter((c) => c.g).every((c) => c.g.team.length && c.cap), `${CH.length} 章`);
+    ok('规则', '内置章节数据（到卡洛斯 102 章，第 89 章上限 37）', CH.length === 102 && CH.filter((c) => c.g).every((c) => c.g.team.length && c.cap) && levelCap(88, 'kalos') === 37,
+      `${CH.length} 章 · 第 89 章上限 ${levelCap(88, 'kalos')}`);
     const caps = [levelCap(0, 'kanto'), levelCap(7, 'kanto'), levelCap(13, 'kanto'), levelCap(14, 'kanto'), levelCap(20, 'johto')];
     ok('规则', '等级上限（第1章20 / 第8章70 / 冠军100 / 通关100 / 城都无馆章62）', caps.join() === '20,70,100,100,62', caps.join(' / '));
     ok('规则', '升级经验公式（Lv.10 关都 = 630）', xpNeed(10, 'kanto') === 630, String(xpNeed(10, 'kanto')));
-    ok('规则', '图鉴名字按国标编号排到合众（1..649，474 之后不再错位）',
-        TA_NAME.length === 649 && TA_NAME[492] === '阿尔宙斯' && TA_NAME[493] === '比克提尼' && TA_NAME[494] === '藤藤蛇' && TA_NAME[624] === '劈斩司令' && TA_NAME[648] === '盖诺赛克特',
-        `${TA_NAME.length} 条 · 493 ${TA_NAME[492] || '—'} · 625 ${TA_NAME[624] || '—'} · 649 ${TA_NAME[648] || '—'}`);
+    ok('规则', '图鉴名字按国标编号排到卡洛斯（1..721，474 之后不再错位）',
+        TA_NAME.length >= 721 && TA_NAME[492] === '阿尔宙斯' && TA_NAME[493] === '比克提尼' && TA_NAME[494] === '藤藤蛇' && TA_NAME[624] === '劈斩司令' && TA_NAME[648] === '盖诺赛克特' && TA_NAME[667] === '火炎狮',
+        `${TA_NAME.length} 条 · 493 ${TA_NAME[492] || '—'} · 625 ${TA_NAME[624] || '—'} · 649 ${TA_NAME[648] || '—'} · 668 ${TA_NAME[667] || '—'}`);
     if (save) {
       const f = facts(save);
       if (f && f.team.length) {
