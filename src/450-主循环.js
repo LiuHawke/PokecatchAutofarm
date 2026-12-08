@@ -118,7 +118,7 @@
     try { PAGE_WIN.__pcauto = { S, version: VERSION, sample, tick, openPanel, openSettings, setKeepAlive, phaseInfo, nodeIndoor, feedAllCandy, backupNow, taEnemyPool,
       applyTeam, undoTeam, chapterGo, clearLoops, runSelfTest, classifyModal, applyPreset, detectPreset, persistState, dailyTick, showDaily,
       facts, planProgress, candyPlanFor, shopWant, modeStatus, levelCap, xpNeed,
-      teamTarget, teamEval, teamPlanAsync, teamPotCompute, teamPotFor, teamPool, unitCache, teamPrefs, togglePin, setTrainee, btUnit, btSim, btFight,
+      teamTarget, teamEval, teamPlanAsync, teamPotCompute, teamPotFor, teamPool, unitCache, teamClash, teamValid, teamPrefs, togglePin, setTrainee, btUnit, btSim, btFight,
       nsOk, nsWhy, nrPlanChapter, nrRun, nrEval, statsBattles: () => S.bstats, PERF, perfText,
       nrPlanLeague, nrRunLeague, nrEvalLeague, eliteTiers, eliteLeaguePick,
       blocPick, ugPick, candyPick, candyInfo, candyRunOnce, towerPick, towerInfo, raidPick, raidRank, wbossPick, wbossAttacks, evRunBase, bswOpen, bswClose, bsFinish,

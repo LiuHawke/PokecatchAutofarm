@@ -15,6 +15,19 @@
   const LEGEND = new Set((__DATA__.legend && __DATA__.legend.ids) || []);
   // 040 的种族值表只到 493 号，之后的按战斗数据补上（潜力、培育屋、评级都读它）
   for (const [id, d] of Object.entries(BT_DEX)) if (!BASE[id]) BASE[id] = d.base;
+
+  /**
+   * 游戏的组队规则（holdsOne）：同一种（beingOf：同图鉴号，异色另算，超级进化算一种）只能上一只，
+   * teamApart 的两只不能同队。违反时游戏会把拖进来的那只顶掉队里同种的，所以推荐和换人都得先过这一关。
+   */
+  function teamClash(m, list) {
+    const G = nsOk() ? NS().Game : null;
+    const fam = (x) => { try { return G && G.beingOf ? G.beingOf(x) : x.id; } catch { return x.id; } };
+    const apart = (a, b) => { try { return !!(G && G.teamApart && G.teamApart(a, b)); } catch { return false; } };
+    const k = fam(m);
+    return list.some((x) => x && String(x.uid) !== String(m.uid) && (fam(x) === k || apart(m, x)));
+  }
+  const teamValid = (list) => list.every((m, i) => !teamClash(m, list.slice(0, i)));
   function taMonName(mon) {
     return TA_NAME[mon.id - 1] || `#${mon.id}`;
   }
@@ -192,15 +205,17 @@
     for (const f of fixed) if (!trial.some((m) => String(m.uid) === f)) {
       const m = bestMons.find((x) => String(x.uid) === f);
       if (!m) continue;
+      // 锁定了 PC 里的宝可梦：有同种的就顶掉它，否则顶掉等级最低的非核心队员
+      const same = trial.findIndex((x) => teamClash(m, [x]));
+      if (same >= 0) { trial[same] = m; continue; }
       if (trial.length < 6) { trial.push(m); continue; }
-      // 锁定了 PC 里的宝可梦：顶掉等级最低的非核心队员
       const outs = trial.map((x, i) => [x, i]).filter(([x]) => !fixedSet.has(String(x.uid))).sort((a, b) => (a[0].level || 1) - (b[0].level || 1));
       if (outs.length) trial[outs[0][1]] = m;
     }
     while (trial.length < Math.min(6, bestMons.length)) {
       let pick = null, bs = -Infinity;
       for (const m of ins) {
-        if (trial.includes(m)) continue;
+        if (trial.includes(m) || teamClash(m, trial)) continue;
         const s = score([...trial, m]);
         if (s > bs) { bs = s; pick = m; }
       }
@@ -214,7 +229,7 @@
       for (let i = 0; i < trial.length; i++) {
         if (fixedSet.has(String(trial[i].uid)) || !curU.includes(String(trial[i].uid))) continue;
         for (const m of ins) {
-          if (trial.includes(m)) continue;
+          if (trial.includes(m) || teamClash(m, trial.filter((_, j) => j !== i))) continue;
           const t = trial.slice();
           t[i] = m;
           const s = score(t);
@@ -350,7 +365,7 @@
     while (chosen.length < size) {
       let best = null, bs = -Infinity;
       for (const m of short) {
-        if (chosen.includes(m)) continue;
+        if (chosen.includes(m) || teamClash(m, chosen)) continue;
         const s = score([...chosen, m]);
         if (s > bs) { bs = s; best = m; }
         await idle();
@@ -361,7 +376,7 @@
     }
     for (let i = fixed.length; i < chosen.length; i++) {
       for (const m of short.slice(0, 12)) {
-        if (chosen.includes(m)) continue;
+        if (chosen.includes(m) || teamClash(m, chosen.filter((_, j) => j !== i))) continue;
         const trial = chosen.slice();
         trial[i] = m;
         const s = score(trial);
@@ -431,6 +446,7 @@
     const add = (l, tag) => {
       const k = key(l);
       if (!l.length || seen.has(k)) return;
+      if (tag !== 'cur' && !teamValid(l)) return;
       if (tag !== 'cur' && curMons.length >= 6 && teamSwapCount(curU, l.map((m) => String(m.uid))) > TEAM_MAX_SWAPS) return;
       seen.add(k);
       cands.push({ mons: l, tag });
@@ -730,7 +746,7 @@
       const baseCap = teamAtLevel(useMons, tgt, cap, unit, 60);
       for (const p of potential) {
         for (let i = 0; i < useMons.length; i++) {
-          if (fixedSet.has(String(useMons[i].uid))) continue;
+          if (fixedSet.has(String(useMons[i].uid)) || teamClash(p.m, useMons.filter((_, j) => j !== i))) continue;
           const trial = useMons.slice();
           trial[i] = p.m;
           const r = teamAtLevel(trial, tgt, cap, unit, 60);

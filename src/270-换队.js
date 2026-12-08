@@ -55,6 +55,11 @@
   async function applyTeam(target, reason = '一键换上') {
     target = [...new Set((target || []).map(String).filter(Boolean))].slice(0, 6);
     if (!target.length) return { ok: false, msg: '没有目标阵容' };
+    const tm = target.map((u) => monByUid(u)).filter(Boolean);
+    if (!teamValid(tm)) {
+      const bad = tm.find((m, i) => teamClash(m, tm.slice(0, i)));
+      return { ok: false, msg: `${monLabel(bad.uid)} 和队里另一只是同一种（或游戏不让同队），游戏只允许上一只，没有换` };
+    }
     return runTask('team', async () => {
       // 侧边面板盖在 PC 格子上，拖拽期间先藏起来
       const panel = $('#pcauto-panel');
@@ -229,8 +234,10 @@
     const fixed = new Set(teamFixed(save, teamPool(save, f.region)));
     const weak = team.filter((u) => !fixed.has(u) && pot.s[u] != null).sort((a, b) => pot.s[a] - pot.s[b])[0];
     const no = new Set(p.traineeNo || []);
+    // 和留下的队员同种的不能选：拖进来会顶掉队里那只（比如 PC 里的低级暴鲤龙顶掉队里的高级暴鲤龙）
+    const stay = team.filter((u) => u !== weak).map((u) => monByUid(u)).filter(Boolean);
     const cand = Object.keys(pot.s).filter((u) => !team.includes(u) && !no.has(u))
-      .map((u) => ({ u, m: monByUid(u), s: pot.s[u] })).filter((x) => x.m && (x.m.level || 1) < f.cap)
+      .map((u) => ({ u, m: monByUid(u), s: pot.s[u] })).filter((x) => x.m && (x.m.level || 1) < f.cap && !teamClash(x.m, stay))
       .sort((a, b) => b.s - a.s)[0];
     if (!weak || !cand || cand.s < pot.s[weak] + TRAINEE_GAIN) return;
     p.traineeAt = now();

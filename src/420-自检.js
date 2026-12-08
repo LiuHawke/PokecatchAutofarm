@@ -255,6 +255,11 @@
       const dl = [{ uid: 'a', fam: 1 }, { uid: 'b', fam: 1 }, { uid: 'c', fam: 2 }, { uid: 'd', fam: 3 }, { uid: 'e', fam: 4 }];
       const d1 = evDistinct(fakeG, dl, 2).map((m) => m.uid).join(), d2 = evDistinct(fakeG, dl, 2, new Set(['a', 'c'])).map((m) => m.uid).join();
       ok('战斗', '活动配队：同一家族只取一只，已出过的跳过', d1 === 'a,c' && d2 === 'b,d', `${d1} / ${d2}`);
+      if (nsOk()) {
+        const mk = (id, uid) => ({ id, uid, level: 30 });
+        const same = teamClash(mk(130, 'g1'), [mk(130, 'g2')]), diff = teamClash(mk(129, 'g3'), [mk(130, 'g2')]);
+        ok('战斗', '组队规则：两只暴鲤龙不能同队，鲤鱼王和暴鲤龙可以（换人前要过这关，否则游戏会顶掉同种的那只）', same && !diff, `两只暴鲤龙 ${same} / 鲤鱼王+暴鲤龙 ${diff}`);
+      }
       ok('战斗', '换下几只的计数（补空位不算）', teamSwapCount(['a', 'b', 'c'], ['a', 'b', 'c', 'd']) === 0 && teamSwapCount(['a', 'b', 'c'], ['a', 'x', 'y']) === 2);
     }
     {
