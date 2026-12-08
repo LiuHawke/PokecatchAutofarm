@@ -5,9 +5,10 @@
    * CH[n] 对应存档 adv.chapter === n。
    */
   const CH = __DATA__.chapters;
-  const REGIONS = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova'];
-  const REGION_ZH = { kanto: '关都', johto: '城都', hoenn: '丰缘', sinnoh: '神奥', unova: '合众' };
-  const REGION_XP = { kanto: 1, johto: 1.25, hoenn: 1.25, sinnoh: 1.35, unova: 1.35 };
+  const REGIONS = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos'];
+  const REGION_ZH = { kanto: '关都', johto: '城都', hoenn: '丰缘', sinnoh: '神奥', unova: '合众', kalos: '卡洛斯' };
+  // 卡洛斯是新地区：经验倍率按合众 1.35 再上一档估 1.45（数值只影响收益估算，不影响配队判定）
+  const REGION_XP = { kanto: 1, johto: 1.25, hoenn: 1.25, sinnoh: 1.35, unova: 1.35, kalos: 1.45 };
   const LEAGUE_DONE_CAP = 100;
 
   /** 经验糖：面值 × 0.6 × 当前地区倍率；badges = 当前地区需要的徽章数；idx = 糖果卡上的按钮顺序 */

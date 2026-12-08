@@ -7,11 +7,28 @@
    * 只读：不发奖励、不写存档（在游戏发奖励之前就抛出结束）。
    */
 
-  const NRL_STEP_MAX = 2400;
+  const NRL_STEP_MAX = 900;      // 单间步数上限：一场馆主战斗实测几十步，900 已极宽松（原 2400 太大，改版后一步变贵就会把页面卡死）
+  const NRL_ROOM_MS = 90;        // 单间墙钟上限：超了就判定「这次重放不成立」，不再往下空转
+  const NRL_RUN_MS = 450;        // 单轮（一个地区整套 6 间）墙钟上限
+  const NRL_BAD_LIMIT = 3;       // 连续几轮判不成立就整体降级
+  const NRL_BAD_COOL = 600000;   // 降级冷却：10 分钟后再试一次，仍不行就继续降级
+  let nrlBad = 0, nrlBadAt = 0;
+
+  /** 重放连续失败过就暂时不再做原生重放，直接用模型评分出结果（宁可算得粗，也不能把页面拖死） */
+  function nrlDisabled() {
+    if (nrlBad < NRL_BAD_LIMIT) return false;
+    if (performance.now() - nrlBadAt > NRL_BAD_COOL) { nrlBad = 0; return false; }
+    return true;
+  }
+  function nrlMarkBad(why) {
+    nrlBad++;
+    nrlBadAt = performance.now();
+    if (nrlBad === NRL_BAD_LIMIT) log('流程', '原生重放连续不成立，暂时改用模型评分：' + why);
+  }
 
   /** 联盟各间的重放底稿；拿不到接口、地区没有联盟时返回 null */
   function nrPlanLeague(region, tier = 0) {
-    if (!nsOk()) return null;
+    if (!nsOk() || nrlDisabled()) return null;
     const ns = NS(), G = ns.Game, ST = ns.STORY, C = ns.CONFIG, save = G.S;
     if (!save || !save.adv || typeof ST.chaptersOf !== 'function' || typeof ST.gymTeam !== 'function') return null;
     const power = tier ? ((C.ELITE && C.ELITE.LEAGUE && C.ELITE.LEAGUE.POWER) || {})[tier] ?? 1 : 1;
@@ -67,7 +84,8 @@
     state.eventTeams = {};
     if (state.adv.league) state.adv.league.team = state.team.slice();
     const M = PAGE_WIN.Math, rand = M.random;
-    const WON = { t: 'won' }, LOST = { t: 'lost' };
+    const WON = { t: 'won' }, LOST = { t: 'lost' }, SLOW = { t: 'slow' };
+    const tRun = performance.now();
     const out = { win: false, stages: [], lostAt: null, lostTo: null, seeded: nrSeedable() };
     let s = seed >>> 0 || 1;
     if (out.seeded) M.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
@@ -92,6 +110,7 @@
           },
         });
         for (let i = 0; i < plan.course.length; i++) {
+          if (performance.now() - tRun > NRL_RUN_MS) throw SLOW;
           const stage = plan.course[i];
           const v = stage.variants[variant] || stage.variants[0];
           if (!plan.tier) adv.chapter = v.node.ch;
@@ -110,18 +129,33 @@
             }
             const full = foes.reduce((x, e) => x + G.curHp(e), 0);
             let left = foes.filter((e) => G.curHp(e) > 0).length;
+            let trapped = 0;
             for (const e of foes) {
               let hp = e.hp;
-              Object.defineProperty(e, 'hp', {
-                enumerable: true, configurable: true, get: () => hp,
-                set(val) {
-                  if (hp == null || hp > 0) { if (val <= 0) left--; } else if (val > 0) left++;
-                  hp = val;
-                  if (left <= 0) throw WON;
-                },
-              });
+              try {
+                Object.defineProperty(e, 'hp', {
+                  enumerable: true, configurable: true, get: () => hp,
+                  set(val) {
+                    if (hp == null || hp > 0) { if (val <= 0) left--; } else if (val > 0) left++;
+                    hp = val;
+                    if (left <= 0) throw WON;
+                  },
+                });
+                trapped++;
+              } catch { /* 新版可能把战斗对象冻住了：挂不上钩子就靠下面的轮询判定，别抛出去 */ }
             }
-            for (let k = 0; k < NRL_STEP_MAX; k++) A.step();
+            // 每一步都可能有代价（新版本 MEGA / 特效让单步变贵很多），这里既轮询判定，也守墙钟，
+            // 绝不允许「一步都不判定、闷头跑满步数上限」把主线程拖住
+            const tRoom = performance.now();
+            for (let k = 0; k < NRL_STEP_MAX; k++) {
+              A.step();
+              if ((k & 7) === 7) {
+                if (foes.every((e) => G.curHp(e) <= 0)) throw WON;
+                if (!battle) throw LOST;
+                if (performance.now() - tRoom > NRL_ROOM_MS) throw SLOW;
+              }
+            }
+            if (trapped && foes.every((e) => G.curHp(e) <= 0)) throw WON;
             res = { win: false, progress: 1 - foes.reduce((x, e) => x + Math.max(0, G.curHp(e)), 0) / Math.max(1, full), arrive };
           } catch (sig) {
             if (sig === WON) res = { win: true, progress: 1, arrive };
@@ -138,10 +172,13 @@
         out.win = out.stages.length === plan.course.length && out.stages.every((x) => x.win);
       });
     } catch (e) {
-      out.error = String((e && e.message) || e);
+      if (e === SLOW) { out.slow = true; out.error = '重放太慢：新版本单步比老版本贵得多'; }
+      else out.error = String((e && e.message) || e);
     } finally {
       if (out.seeded) M.random = rand;
     }
+    if (out.error) nrlMarkBad(out.error);
+    else nrlBad = 0;
     return out;
   }
 
@@ -161,7 +198,7 @@
       const r = nrRunLeague(plan, lineup, (Math.imul(seed0 + i, 2654435761) >>> 0) || 1, i % plan.variants);
       const ms = performance.now() - t0;
       if (!r) { error = '游戏正处于沙盒中'; break; }
-      if (r.error) { errors++; error = r.error; if (errors >= 3) break; await nrPace(opts.pace, ms); continue; }
+      if (r.error) { errors++; error = r.error; if (errors >= 2 || r.slow) break; await nrPace(opts.pace, ms); continue; }
       done++;
       if (r.win) wins++;
       r.stages.forEach((st, k) => {

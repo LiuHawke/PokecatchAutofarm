@@ -9,13 +9,14 @@
    * 每次重放同步跑完，重放之间让出主线程。
    */
 
-  const NR_STEP_MAX = 4000;   // 一章打到馆主实测几百步；超过就当没分出胜负
+  const NR_STEP_MAX = 1500;   // 一章打到馆主实测几百步；超过就当没分出胜负（原 4000 太大，改版后一步变贵就会卡住主线程）
+  const NR_ROOM_MS = 900;     // 单次重放墙钟上限：超了立刻收手，绝不允许闷头空转
   const NR_DROP = ['status', 'confused', 'sleep', 'toxic', 'lost', 'missed', 'hp'];
   const nrClone = (x) => (x == null ? x : (PAGE_WIN.structuredClone || structuredClone)(x));
 
   /** 准备某章的重放底稿；拿不到接口、章节没有馆主时返回 null */
   function nrPlanChapter(ch) {
-    if (!nsOk()) return null;
+    if (!nsOk() || nrlDisabled()) return null;
     const ns = NS(), G = ns.Game, save = G.S;
     const chap = ns.STORY.CHAPTERS[ch];
     if (!save || !save.adv || !chap || !chap.steps.some((s) => s.kind === 'gym')) return null;
@@ -78,10 +79,12 @@
           const foes = b.enemies || [];
           for (const e of foes) {
             let hp = e.hp;
-            Object.defineProperty(e, 'hp', {
-              enumerable: true, configurable: true, get: () => hp,
-              set(v) { hp = v; if (v <= 0 && foes.every((x) => x.hp <= 0)) throw WON; },
-            });
+            try {
+              Object.defineProperty(e, 'hp', {
+                enumerable: true, configurable: true, get: () => hp,
+                set(v) { hp = v; if (v <= 0 && foes.every((x) => x.hp <= 0)) throw WON; },
+              });
+            } catch { /* 战斗对象被冻住时挂不上钩子：靠下面的轮询判定 */ }
           }
         };
         Object.defineProperty(adv, 'battle', {
@@ -99,14 +102,21 @@
           },
         });
         let stuck = 0, lastNode = -1;
+        const tRoom = performance.now();
         for (; out.steps < NR_STEP_MAX; out.steps++) {
           A.step();
+          if ((out.steps & 15) === 15) {
+            if (performance.now() - tRoom > NR_ROOM_MS) { out.slow = true; break; }
+            // 血量钩子没挂上时用轮询兜底：馆主全倒立刻收手
+            if (gym && Array.isArray(gym.enemies) && gym.enemies.length && gym.enemies.every((e) => G.curHp(e) <= 0)) throw WON;
+          }
           if (adv.pending) {
             if (adv.node === lastNode && ++stuck > 3) { adv.pending = null; adv.node++; stuck = 0; }
           } else stuck = 0;
           lastNode = adv.node;
           if (adv.node >= (adv.nodes || []).length) break;
         }
+        if (out.slow) out.error = '重放太慢：新版本单步比老版本贵得多';
       });
     } catch (e) {
       if (e === WON) out.win = true;
@@ -158,7 +168,7 @@
       const r = nrRun(plan, lineup, seed0 + i * 7919);
       const ms = performance.now() - t0;
       if (!r) { res.error = '游戏正处于沙盒中'; break; }
-      if (r.error) { res.errors++; res.error = r.error; if (res.errors >= 3) break; await nrPace(opts.pace, ms); continue; }
+      if (r.error) { res.errors++; res.error = r.error; if (res.errors >= 2 || r.slow) break; await nrPace(opts.pace, ms); continue; }
       res.runs++;
       if (r.win) wins++;
       else if (r.lostTo != null) {

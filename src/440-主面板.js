@@ -162,7 +162,9 @@
         <td>${threat(useR(i), r)}</td></tr>`).join('')}</table>`;
     const engineNote = tp.kind === 'wild' ? '' : nat
       ? `<div class="pa-note ok" style="margin-top:6px">原生引擎：用游戏自己的战斗代码在沙盒里重放（${lgRun ? '各间按顺序连打，只在有宝可梦中心的间回血，有夜间阵容的间白天 / 夜晚轮流；每间胜率是「打到这间时」的胜率' : '从章节开头走到馆主，含路上训练家'}、招式禁用、状态抗性），每套 ${tp.native.runs} 次 · 比较了 ${tp.native.tried} 套 · ${(tp.native.ms / 1000).toFixed(1)} 秒。近似模型给的是：现队 ${pct(tp.model.cur)} / 推荐 ${pct(tp.model.best)}</div>`
-      : `<div class="pa-note warn" style="margin-top:6px">近似模型（没接入游戏内部接口：${esc(tp.native && tp.native.error ? tp.native.error : nsWhy() || '本目标不支持')}）。下方数字没算路上训练家，会偏乐观</div>`;
+      : `<div class="pa-note warn" style="margin-top:6px">${tp.native && tp.native.error
+        ? `原版重放这次没跑成（${esc(tp.native.error)}），已自动改用近似模型，数字会偏乐观`
+        : `近似模型（没接入游戏内部接口：${esc(nsWhy() || '本目标不支持')}），下方数字没算路上训练家，会偏乐观`}</div>`;
     const mvZh = (k) => TA_MVNAME[k] || k;
     const lo = nat && tp.native.loadout;
     const mvList = (ks) => ks.map((k) => esc(mvZh(k))).join('、');

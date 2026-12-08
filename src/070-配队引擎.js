@@ -445,12 +445,17 @@
         add(trial, 'alt');
       }
     }
+    let firstErr = null, ok = 0;
     for (const c of cands) {
+      if (ok >= 3 && performance.now() > deadline) break;   // 已经有足够样本就别把时间耗光
       c.r = await teamNativeEval(plans, tgt, c.mons, quick, deadline, tier);
-      if (c.r.error) return { error: c.r.error };
+      if (c.r.error) { firstErr = firstErr || c.r.error; c.r = null; }   // 某一套跑不出来就跳过它，不能连累整次计算
+      else ok++;
     }
-    cands.sort((a, b) => b.r.score - a.r.score);
-    const finals = cands.slice(0, 2);
+    const good = cands.filter((c) => c.r);
+    if (good.length < 2) return { error: firstErr || '原版重放没跑出可用结果' };
+    good.sort((a, b) => b.r.score - a.r.score);
+    const finals = good.slice(0, 2);
     // 现队的顺序如果正好和某套候选一模一样（比如推荐就是它），直接借那份结果，别当没测到
     const curKey = curU.join(',');
     const curC = cands.find((c) => c.tag === 'cur') || cands.find((c) => key(c.mons) === curKey) || null;
@@ -458,14 +463,17 @@
     const prevC = cands.find((c) => c.tag === 'prev');
     if (prevC && !finals.includes(prevC)) finals.push(prevC);
     for (const c of finals) {
-      c.r = await teamNativeEval(plans, tgt, c.mons, final, deadline + (bg ? 30000 : 10000), tier);
-      if (c.r.error) return { error: c.r.error };
+      const r = await teamNativeEval(plans, tgt, c.mons, final, deadline + (bg ? 30000 : 10000), tier);
+      if (r.error) { if (c === curC || c === prevC) c.r = null; continue; }
+      c.r = r;
     }
-    finals.sort((a, b) => b.r.score - a.r.score);
-    let top = finals[0];
+    const ranked = finals.filter((c) => c.r);
+    if (!ranked.length) return { error: firstErr || '原版重放没跑出可用结果' };
+    ranked.sort((a, b) => b.r.score - a.r.score);
+    let top = ranked[0];
     // 上一次的推荐没被「统计上更好」的队伍打败就沿用；现队本来就是第一时不动
-    if (prevC && top !== prevC && top !== curC && !sigBetter(top.r, prevC.r)) top = prevC;
-    return { plans, top, cur: curC || null, tried: cands.length, ms: Math.round(performance.now() - t0) };
+    if (prevC && prevC.r && top !== prevC && top !== curC && !sigBetter(top.r, prevC.r)) top = prevC;
+    return { plans, top, cur: curC && curC.r ? curC : null, tried: cands.length, ms: Math.round(performance.now() - t0) };
   }
 
   /* ---------- 配招建议 ---------- */
